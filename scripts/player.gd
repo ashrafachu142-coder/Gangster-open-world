@@ -60,7 +60,6 @@ func _cache_skeletal_animations() -> void:
 	# Prefer real skeleton animation when present; retain the legacy node animation as fallback.
 	if not is_instance_valid(visual_root):
 		return
-	var found := visual_root.find_child("*", true, false)
 	var players: Array[Node] = []
 	_collect_animation_players(visual_root, players)
 	for candidate in players:
