@@ -1,0 +1,48 @@
+name: Import Godot source archive
+
+on:
+  push:
+    paths:
+      - "source-bundle.zip"
+      - ".github/workflows/import-godot-source.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract original Godot project
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f source-bundle.zip ]; then
+            echo "source-bundle.zip is missing. Upload the original project archive to the repository root."
+            exit 1
+          fi
+          mkdir -p /tmp/nallur-source
+          unzip -q source-bundle.zip -d /tmp/nallur-source
+          if [ ! -f /tmp/nallur-source/project.godot ]; then
+            echo "Archive layout unexpected: project.godot was not found at archive root."
+            find /tmp/nallur-source -maxdepth 3 -name project.godot -print
+            exit 1
+          fi
+          rsync -a --exclude='.godot/' --exclude='.git/' /tmp/nallur-source/ ./
+          rm -f source-bundle.zip
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Import complete original Godot source and assets"
+            git push origin HEAD:main
+          fi
