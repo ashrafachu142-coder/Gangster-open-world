@@ -1,0 +1,16 @@
+# Godot generated/imported cache
+.godot/
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+
+# Exported builds
+/builds/
+/export/
+*.apk
+*.aab
+*.exe
+*.app
