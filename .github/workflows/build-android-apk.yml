@@ -1,0 +1,37 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    name: Export Nallur Syndicate APK
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.5.2
+    steps:
+      - name: Checkout game
+        uses: actions/checkout@v4
+
+      - name: Import and validate Godot project
+        run: godot --headless --editor --path . --quit
+
+      - name: Export Android APK
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "Android" build/NallurSyndicate.apk
+          test -s build/NallurSyndicate.apk
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nallur-Syndicate-APK
+          path: build/NallurSyndicate.apk
+          if-no-files-found: error
+          retention-days: 30
