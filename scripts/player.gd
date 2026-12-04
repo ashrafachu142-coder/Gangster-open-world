@@ -1,0 +1,235 @@
+extends CharacterBody3D
+## Third-person playable protagonist with smooth movement, jumping/vaulting, articulated animation, and vehicle interaction.
+
+@export var walk_speed: float = 4.8
+@export var sprint_speed: float = 8.6
+@export var accel: float = 14.0
+@export var decel: float = 16.0
+@export var jump_velocity: float = 6.4
+@export var gravity: float = 18.0
+@export var turn_speed: float = 12.0
+
+@onready var visual_root: Node3D = $HeroModel
+var _hip: Node3D
+var _torso: Node3D
+var _head: Node3D
+var _arm_l: Node3D
+var _forearm_l: Node3D
+var _arm_r: Node3D
+var _forearm_r: Node3D
+var _leg_l: Node3D
+var _shin_l: Node3D
+var _leg_r: Node3D
+var _shin_r: Node3D
+
+var _walk_phase: float = 0.0
+var _idle_phase: float = 0.0
+var _last_step_half: int = -1
+var _facing_yaw: float = 0.0
+var _in_vehicle: bool = false
+var _camera_rig: Node3D = null
+
+
+func _ready() -> void:
+	GameState.player = self
+	_cache_bones()
+
+
+func _cache_bones() -> void:
+	if not is_instance_valid(visual_root):
+		return
+	_hip = visual_root.find_child("Hip", true, false)
+	_torso = visual_root.find_child("Torso", true, false)
+	_head = visual_root.find_child("Head", true, false)
+	_arm_l = visual_root.find_child("ArmL", true, false)
+	_forearm_l = visual_root.find_child("ForearmL", true, false)
+	_arm_r = visual_root.find_child("ArmR", true, false)
+	_forearm_r = visual_root.find_child("ForearmR", true, false)
+	_leg_l = visual_root.find_child("LegL", true, false)
+	_shin_l = visual_root.find_child("ShinL", true, false)
+	_leg_r = visual_root.find_child("LegR", true, false)
+	_shin_r = visual_root.find_child("ShinR", true, false)
+
+
+func set_camera_rig(rig: Node3D) -> void:
+	_camera_rig = rig
+
+
+func get_facing_yaw() -> float:
+	return _facing_yaw
+
+
+func enter_vehicle(veh: Node3D) -> void:
+	_in_vehicle = true
+	visible = false
+	$CollisionShape3D.disabled = true
+	GameState.set_active_vehicle(veh)
+	GameState.play_sfx("vehicle_door")
+
+
+func exit_vehicle(exit_pos: Vector3, exit_yaw: float) -> void:
+	_in_vehicle = false
+	global_position = exit_pos
+	velocity = Vector3.ZERO
+	_facing_yaw = exit_yaw
+	if is_instance_valid(visual_root):
+		visual_root.rotation.y = _facing_yaw
+	visible = true
+	$CollisionShape3D.disabled = false
+	GameState.set_active_vehicle(null)
+	GameState.play_sfx("vehicle_door")
+
+
+func _physics_process(delta: float) -> void:
+	if not GameState.is_playing or GameState.is_paused:
+		return
+
+	if _in_vehicle:
+		if is_instance_valid(GameState.active_vehicle):
+			global_position = GameState.active_vehicle.global_position
+		return
+
+	# Gravity
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	else:
+		if Input.is_action_just_pressed("jump"):
+			velocity.y = jump_velocity
+			GameState.play_sfx("jump")
+
+	# Camera-relative movement input
+	var raw_x := Input.get_axis("move_left", "move_right")
+	var raw_z := Input.get_axis("move_forward", "move_back")
+	var input_vec := Vector2(raw_x, raw_z)
+	if input_vec.length() > 1.0:
+		input_vec = input_vec.normalized()
+
+	var cam_yaw := 0.0
+	if is_instance_valid(_camera_rig):
+		cam_yaw = _camera_rig.get_yaw()
+	elif get_viewport().get_camera_3d():
+		cam_yaw = get_viewport().get_camera_3d().global_rotation.y
+
+	var cam_basis := Basis(Vector3.UP, cam_yaw)
+	var move_dir := (cam_basis * Vector3(input_vec.x, 0.0, input_vec.y))
+	move_dir.y = 0.0
+	if move_dir.length() > 0.001:
+		move_dir = move_dir.normalized()
+
+	var is_sprinting := Input.is_action_pressed("sprint") and input_vec.length() > 0.1
+	var target_speed := sprint_speed if is_sprinting else walk_speed
+	var target_vel := move_dir * target_speed * input_vec.length()
+
+	var rate := accel if input_vec.length() > 0.05 else decel
+	velocity.x = move_toward(velocity.x, target_vel.x, rate * delta)
+	velocity.z = move_toward(velocity.z, target_vel.z, rate * delta)
+
+	move_and_slide()
+
+	# Smooth step-up over sidewalk curbs (0.16m) when moving into a low edge
+	if is_on_floor() and is_on_wall() and move_dir.length() > 0.1:
+		var test_pos := global_position + Vector3(0, 0.24, 0) + move_dir * 0.28
+		if not test_move(Transform3D(Basis.IDENTITY, global_position + Vector3(0, 0.24, 0)), move_dir * 0.25):
+			global_position.y += 0.22
+
+	# Clamp inside playable city bounds (-108..+108)
+	global_position.x = clampf(global_position.x, -108.0, 108.0)
+	global_position.z = clampf(global_position.z, -108.0, 108.0)
+
+	# Smooth facing rotation
+	var horiz_speed := Vector2(velocity.x, velocity.z).length()
+	if move_dir.length() > 0.1 and horiz_speed > 0.3:
+		var desired_yaw := atan2(-move_dir.x, -move_dir.z)
+		_facing_yaw = lerp_angle(_facing_yaw, desired_yaw, clampf(turn_speed * delta, 0.0, 1.0))
+	if is_instance_valid(visual_root):
+		visual_root.rotation.y = _facing_yaw
+
+	_animate_character(delta, horiz_speed, is_sprinting)
+	_update_nearby_vehicle()
+
+
+func _animate_character(delta: float, horiz_speed: float, is_sprinting: bool) -> void:
+	if _hip == null:
+		return
+
+	_idle_phase += delta * 2.1
+
+	if not is_on_floor():
+		# Athletic leap/vault pose
+		_hip.position.y = lerpf(_hip.position.y, 0.94, delta * 10.0)
+		if _torso:
+			_torso.rotation.x = lerpf(_torso.rotation.x, -0.18, delta * 10.0)
+		if _leg_l: _leg_l.rotation.x = lerpf(_leg_l.rotation.x, 0.65, delta * 10.0)
+		if _shin_l: _shin_l.rotation.x = lerpf(_shin_l.rotation.x, -0.85, delta * 10.0)
+		if _leg_r: _leg_r.rotation.x = lerpf(_leg_r.rotation.x, -0.45, delta * 10.0)
+		if _shin_r: _shin_r.rotation.x = lerpf(_shin_r.rotation.x, -0.35, delta * 10.0)
+		if _arm_l: _arm_l.rotation.x = lerpf(_arm_l.rotation.x, 0.85, delta * 10.0)
+		if _arm_r: _arm_r.rotation.x = lerpf(_arm_r.rotation.x, -0.55, delta * 10.0)
+		return
+
+	var move_blend := clampf(horiz_speed / walk_speed, 0.0, 1.8)
+	if move_blend > 0.08:
+		var freq := 8.5 if not is_sprinting else 12.2
+		_walk_phase += delta * freq * clampf(move_blend, 0.6, 1.25)
+
+		# Footstep audio trigger on zero crossings
+		var step_half := int(floor(_walk_phase / PI))
+		if step_half != _last_step_half:
+			_last_step_half = step_half
+			GameState.play_sfx("footstep")
+
+		var stride_amp := clampf(move_blend * 0.52, 0.0, 0.82)
+		var s := sin(_walk_phase)
+		var c := cos(_walk_phase)
+
+		# Hip vertical bob + lateral shift
+		_hip.position.y = 0.92 + absf(c) * 0.045 * clampf(move_blend, 0.0, 1.2)
+		_hip.rotation.z = s * 0.04 * clampf(move_blend, 0.0, 1.0)
+
+		# Torso forward lean & counter-twist
+		if _torso:
+			_torso.rotation.x = lerpf(_torso.rotation.x, -0.14 if is_sprinting else -0.05, delta * 10.0)
+			_torso.rotation.y = -s * 0.11 * clampf(move_blend, 0.0, 1.0)
+		if _head:
+			_head.rotation.y = s * 0.06 * clampf(move_blend, 0.0, 1.0)
+
+		# Legs (+X rotation moves foot toward -Z forward; -X bends knee back)
+		if _leg_l: _leg_l.rotation.x = s * stride_amp
+		if _leg_r: _leg_r.rotation.x = -s * stride_amp
+		if _shin_l: _shin_l.rotation.x = -maxf(0.0, -c * 0.85 + 0.15) * clampf(move_blend, 0.0, 1.1)
+		if _shin_r: _shin_r.rotation.x = -maxf(0.0, c * 0.85 + 0.15) * clampf(move_blend, 0.0, 1.1)
+
+		# Arms swing opposite to legs
+		var arm_amp := stride_amp * 0.85
+		if _arm_l: _arm_l.rotation.x = -s * arm_amp
+		if _arm_r: _arm_r.rotation.x = s * arm_amp
+		if _forearm_l: _forearm_l.rotation.x = 0.35 + maxf(0.0, -s) * 0.45
+		if _forearm_r: _forearm_r.rotation.x = 0.35 + maxf(0.0, s) * 0.45
+	else:
+		# Natural idle breathing
+		var breath := sin(_idle_phase)
+		_hip.position.y = lerpf(_hip.position.y, 0.92 + breath * 0.008, delta * 8.0)
+		_hip.rotation.z = lerpf(_hip.rotation.z, 0.0, delta * 8.0)
+		if _torso:
+			_torso.rotation.x = lerpf(_torso.rotation.x, breath * 0.02, delta * 8.0)
+			_torso.rotation.y = lerpf(_torso.rotation.y, 0.0, delta * 8.0)
+		if _head:
+			_head.rotation.y = lerpf(_head.rotation.y, sin(_idle_phase * 0.45) * 0.08, delta * 6.0)
+		for leg in [_leg_l, _leg_r, _shin_l, _shin_r, _arm_l, _arm_r]:
+			if leg:
+				leg.rotation.x = lerpf(leg.rotation.x, 0.0, delta * 10.0)
+		if _forearm_l: _forearm_l.rotation.x = lerpf(_forearm_l.rotation.x, 0.12, delta * 8.0)
+		if _forearm_r: _forearm_r.rotation.x = lerpf(_forearm_r.rotation.x, 0.12, delta * 8.0)
+
+
+func _update_nearby_vehicle() -> void:
+	var best: Node3D = null
+	var best_dist := 3.6
+	for v in GameState.vehicles:
+		if not is_instance_valid(v):
+			continue
+		var d := global_position.distance_to(v.global_position)
+		if d < best_dist:
+			best_dist = d
+			best = v
+	GameState.nearby_vehicle = best
