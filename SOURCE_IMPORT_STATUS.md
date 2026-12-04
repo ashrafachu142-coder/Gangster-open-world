@@ -1,7 +1,5 @@
 # Source import status
 
-<badge-placeholder>
-
 The complete Nallur Syndicate Godot source archive has been imported into this repository.
 
 ## Verified in the repository
