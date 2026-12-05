@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/city_builder.gd" id="2_city"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/contract_manager.gd" id="7_contract"]
 [ext_resource type="Script" path="res://scripts/audio_manager.gd" id="8_audio"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="9_hud"]
+[ext_resource type="Script" path="res://scripts/motion_blur_controller.gd" id="10_motion_blur"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.22, 0.34, 0.58, 1)
@@ -130,3 +131,6 @@ script = ExtResource("8_audio")
 
 [node name="HUD" type="Node" parent="."]
 script = ExtResource("9_hud")
+
+[node name="MotionBlur" type="CanvasLayer" parent="."]
+script = ExtResource("10_motion_blur")
