@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Lightweight speed-driven screen-space directional blur. No gameplay or camera changes.
+## Speed-triggered directional screen blur. UI remains sharp on higher CanvasLayer layers.
 
 var _blur_rect: ColorRect
 var _shader_material: ShaderMaterial
@@ -23,12 +23,11 @@ void fragment() {
 """
 
 func _ready() -> void:
-    layer = 5 # Blur the world before HUD (layer 10) and modal UI (layer 20)
+    layer = 5
     _blur_rect = ColorRect.new()
     _blur_rect.name = "SpeedBlurOverlay"
     _blur_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     _blur_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    _blur_rect.color = Color.WHITE
     _shader_material = ShaderMaterial.new()
     var shader := Shader.new()
     shader.code = BLUR_SHADER
@@ -37,6 +36,14 @@ func _ready() -> void:
     add_child(_blur_rect)
     _blur_rect.visible = false
 
+func _read_velocity(node: Object) -> Vector3:
+    if not is_instance_valid(node):
+        return Vector3.ZERO
+    var value: Variant = node.get("velocity")
+    if value is Vector3:
+        return value
+    return Vector3.ZERO
+
 func _process(_delta: float) -> void:
     if not is_instance_valid(_shader_material):
         return
@@ -44,16 +51,12 @@ func _process(_delta: float) -> void:
         _blur_rect.visible = false
         return
 
-    var world_velocity := Vector3.ZERO
-    if is_instance_valid(GameState.active_vehicle):
-        world_velocity = GameState.active_vehicle.velocity
-    elif is_instance_valid(GameState.player):
-        world_velocity = GameState.player.velocity
-
+    var driving := is_instance_valid(GameState.active_vehicle)
+    var source: Object = GameState.active_vehicle if driving else GameState.player
+    var world_velocity := _read_velocity(source)
     var speed := Vector2(world_velocity.x, world_velocity.z).length()
     var intensity := clampf((speed - 4.2) / 21.0, 0.0, 1.0)
-    # Gentle running blur; stronger streaking only at higher vehicle speeds.
-    if not is_instance_valid(GameState.active_vehicle):
+    if not driving:
         intensity *= 0.42
     _blur_rect.visible = intensity > 0.025
     if not _blur_rect.visible:
@@ -62,11 +65,10 @@ func _process(_delta: float) -> void:
     var cam := get_viewport().get_camera_3d()
     var screen_dir := Vector2(0.0, -1.0)
     if is_instance_valid(cam):
-        screen_dir = Vector2(world_velocity.dot(cam.global_basis.x), -world_velocity.dot(cam.global_basis.y))
+        screen_dir = Vector2(world_velocity.dot(cam.global_basis.x), world_velocity.dot(cam.global_basis.y))
         if screen_dir.length() < 0.01:
             screen_dir = Vector2(0.0, -1.0)
         else:
             screen_dir = screen_dir.normalized()
     _shader_material.set_shader_parameter("blur_direction", screen_dir)
-    # Maximum trail is ~0.65% of screen dimension, scaled smoothly by speed.
     _shader_material.set_shader_parameter("blur_strength", intensity * 0.0065)
