@@ -23,7 +23,7 @@ void fragment() {
 """
 
 func _ready() -> void:
-    layer = 20
+    layer = 5 # Blur the world before HUD (layer 10) and modal UI (layer 20)
     _blur_rect = ColorRect.new()
     _blur_rect.name = "SpeedBlurOverlay"
     _blur_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
