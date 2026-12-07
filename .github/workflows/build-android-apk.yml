@@ -70,6 +70,14 @@ jobs:
           set -euxo pipefail
           godot --headless --editor --path . --quit
 
+      - name: Install Android project build template
+        shell: bash
+        run: |
+          set -euxo pipefail
+          godot --headless --path . --install-android-build-template
+          test -d android/build
+          find android/build -maxdepth 2 -type f | head -n 30
+
       - name: Export Android APK
         shell: bash
         run: |
