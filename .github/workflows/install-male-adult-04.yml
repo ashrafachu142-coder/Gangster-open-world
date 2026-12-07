@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/install-male-adult-04.yml'
+      - '.github/scripts/decode-meshopt.mjs'
   workflow_dispatch:
 
 permissions:
@@ -41,7 +42,7 @@ jobs:
       - name: Decode Meshopt compression for Godot
         run: |
           npm init -y
-          npm install --no-save @gltf-transform/core @gltf-transform/extensions meshoptimizer
+          npm install --no-save @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp
           node .github/scripts/decode-meshopt.mjs \
             /tmp/male-adult-04/original.glb \
             assets/models/candidates/male-adult-04-godot.glb
