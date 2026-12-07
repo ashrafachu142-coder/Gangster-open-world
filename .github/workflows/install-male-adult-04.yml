@@ -1,0 +1,81 @@
+name: Download and prepare Male Adult 04 for Godot
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/install-male-adult-04.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prepare-character:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download original Male Adult 04 GLB
+        run: |
+          mkdir -p /tmp/male-adult-04 assets/models/candidates
+          curl --fail --location --retry 3 --retry-delay 2 \
+            'https://models.codelove.in/models/male-adult-04.glb' \
+            --output /tmp/male-adult-04/original.glb
+          python3 - <<'PY'
+          import os, struct
+          p='/tmp/male-adult-04/original.glb'
+          data=open(p,'rb').read()
+          if len(data)<20 or data[:4] != b'glTF':
+              raise SystemExit('Downloaded file is not a valid GLB')
+          version, length=struct.unpack_from('<II',data,4)
+          if version != 2 or length != len(data):
+              raise SystemExit(f'Invalid GLB header: version={version}, declared={length}, actual={len(data)}')
+          print(f'Valid GLB downloaded: {len(data)} bytes')
+          PY
+
+      - name: Decode Meshopt compression for Godot
+        run: |
+          npm init -y
+          npm install --no-save @gltf-transform/core @gltf-transform/extensions meshoptimizer
+          node .github/scripts/decode-meshopt.mjs \
+            /tmp/male-adult-04/original.glb \
+            assets/models/candidates/male-adult-04-godot.glb
+          python3 - <<'PY'
+          import json, struct
+          p='assets/models/candidates/male-adult-04-godot.glb'
+          data=open(p,'rb').read()
+          if data[:4] != b'glTF':
+              raise SystemExit('Decoded output is not GLB')
+          off=12
+          while off < len(data):
+              n, kind=struct.unpack_from('<II',data,off)
+              chunk=data[off+8:off+8+n]
+              off += 8+n
+              if kind == 0x4E4F534A:
+                  doc=json.loads(chunk.decode('utf-8').rstrip('\0 \t\r\n'))
+                  used=doc.get('extensionsUsed',[])
+                  required=doc.get('extensionsRequired',[])
+                  if 'EXT_meshopt_compression' in used or 'EXT_meshopt_compression' in required:
+                      raise SystemExit('Meshopt extension remains; refusing to publish incompatible file')
+                  print('GLB JSON verified; extensions used:', used)
+                  break
+          else:
+              raise SystemExit('GLB JSON chunk not found')
+          PY
+
+      - name: Commit prepared candidate without replacing current hero
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/models/candidates/male-adult-04-godot.glb
+          if git diff --cached --quiet; then
+            echo 'Candidate already up to date.'
+            exit 0
+          fi
+          git commit -m 'Add Godot-ready Male Adult 04 hero candidate [skip ci]'
+          git push origin HEAD:main
