@@ -28,11 +28,15 @@ var _last_step_half: int = -1
 var _facing_yaw: float = 0.0
 var _in_vehicle: bool = false
 var _camera_rig: Node3D = null
+var _skeletal_player: AnimationPlayer = null
+var _skeletal_clips: Dictionary = {}
+var _last_skeletal_state: String = ""
 
 
 func _ready() -> void:
 	GameState.player = self
 	_cache_bones()
+	_cache_skeletal_animations()
 
 
 func _cache_bones() -> void:
@@ -49,6 +53,66 @@ func _cache_bones() -> void:
 	_shin_l = visual_root.find_child("ShinL", true, false)
 	_leg_r = visual_root.find_child("LegR", true, false)
 	_shin_r = visual_root.find_child("ShinR", true, false)
+
+
+func _cache_skeletal_animations() -> void:
+	# Imported GLB characters commonly expose their clips through an AnimationPlayer.
+	# Prefer real skeleton animation when present; retain the legacy node animation as fallback.
+	if not is_instance_valid(visual_root):
+		return
+	var players: Array[Node] = []
+	_collect_animation_players(visual_root, players)
+	for candidate in players:
+		if candidate is AnimationPlayer:
+			_skeletal_player = candidate as AnimationPlayer
+			break
+	if _skeletal_player == null:
+		return
+	for clip_name in _skeletal_player.get_animation_list():
+		var key := String(clip_name).to_lower().replace("_", "").replace("-", "").replace(" ", "")
+		if key.contains("idle") and not _skeletal_clips.has("idle"):
+			_skeletal_clips["idle"] = clip_name
+		elif (key.contains("walk") or key.contains("walking")) and not _skeletal_clips.has("walk"):
+			_skeletal_clips["walk"] = clip_name
+		elif (key.contains("sprint") or key.contains("run") or key.contains("running")) and not _skeletal_clips.has("run"):
+			_skeletal_clips["run"] = clip_name
+		elif (key.contains("jump") or key.contains("leap")) and not _skeletal_clips.has("jump"):
+			_skeletal_clips["jump"] = clip_name
+
+
+func _collect_animation_players(root: Node, output: Array[Node]) -> void:
+	for child in root.get_children():
+		if child is AnimationPlayer:
+			output.append(child)
+		_collect_animation_players(child, output)
+
+
+func _play_skeletal_animation(horiz_speed: float, is_sprinting: bool) -> bool:
+	if _skeletal_player == null or _skeletal_clips.is_empty():
+		return false
+	var state := "idle"
+	if not is_on_floor() and _skeletal_clips.has("jump"):
+		state = "jump"
+	elif horiz_speed > 0.35:
+		state = "run" if is_sprinting and _skeletal_clips.has("run") else "walk"
+	if not _skeletal_clips.has(state):
+		if state == "jump" and _skeletal_clips.has("idle"):
+			state = "idle"
+		elif state == "walk" and _skeletal_clips.has("run"):
+			state = "run"
+		else:
+			return false
+	var clip: StringName = _skeletal_clips[state]
+	if _last_skeletal_state != state or not _skeletal_player.is_playing():
+		_skeletal_player.play(clip, 0.18)
+		_last_skeletal_state = state
+	if state == "walk":
+		_skeletal_player.speed_scale = clampf(horiz_speed / walk_speed, 0.75, 1.35)
+	elif state == "run":
+		_skeletal_player.speed_scale = clampf(horiz_speed / sprint_speed, 0.85, 1.3)
+	else:
+		_skeletal_player.speed_scale = 1.0
+	return true
 
 
 func set_camera_rig(rig: Node3D) -> void:
@@ -144,7 +208,8 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(visual_root):
 		visual_root.rotation.y = _facing_yaw
 
-	_animate_character(delta, horiz_speed, is_sprinting)
+	if not _play_skeletal_animation(horiz_speed, is_sprinting):
+		_animate_character(delta, horiz_speed, is_sprinting)
 	_update_nearby_vehicle()
 
 

@@ -1,0 +1,59 @@
+name: Build and install main hero
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "characters/hero.json"
+      - ".github/workflows/install-hero.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: install-main-hero
+  cancel-in-progress: false
+
+jobs:
+  build-hero:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out game
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Cache Ara character data
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-0.9.0
+
+      - name: Generate rigged hero GLB
+        env:
+          ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+        run: |
+          npx --yes ara3d@0.9.0 export --params characters/hero.json --formats glb --detail high --animations idle,walk,run,jump --out build/hero
+          MODEL="$(find build/hero -type f -name '*.glb' -print -quit)"
+          test -n "$MODEL"
+          test -s "$MODEL"
+          cp "$MODEL" assets/models/hero.glb
+          test "$(head -c 4 assets/models/hero.glb)" = "glTF"
+
+      - name: Commit installed hero model
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models/hero.glb
+          if git diff --cached --quiet; then
+            echo "Generated hero is unchanged."
+            exit 0
+          fi
+          git commit -m "Install generated rigged Nallur protagonist [skip ci]"
+          git push origin HEAD:main
