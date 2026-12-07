@@ -31,12 +31,15 @@ var _camera_rig: Node3D = null
 var _skeletal_player: AnimationPlayer = null
 var _skeletal_clips: Dictionary = {}
 var _last_skeletal_state: String = ""
+var _biped_skeleton: Skeleton3D = null
+var _biped_bones: Dictionary = {}
 
 
 func _ready() -> void:
 	GameState.player = self
 	_cache_bones()
 	_cache_skeletal_animations()
+	_cache_biped_skeleton()
 
 
 func _cache_bones() -> void:
@@ -209,9 +212,99 @@ func _physics_process(delta: float) -> void:
 		visual_root.rotation.y = _facing_yaw
 
 	if not _play_skeletal_animation(horiz_speed, is_sprinting):
-		_animate_character(delta, horiz_speed, is_sprinting)
+		if _biped_skeleton != null:
+			_animate_biped(delta, horiz_speed, is_sprinting)
+		else:
+			_animate_character(delta, horiz_speed, is_sprinting)
 	_update_nearby_vehicle()
 
+
+
+func _cache_biped_skeleton() -> void:
+	_biped_skeleton = _find_skeleton(visual_root)
+	if _biped_skeleton == null:
+		return
+	var names := [
+		"Bip01 Spine",
+		"Bip01 Spine1",
+		"Bip01 L UpperArm",
+		"Bip01 R UpperArm",
+		"Bip01 L Forearm",
+		"Bip01 R Forearm",
+		"Bip01 L Thigh",
+		"Bip01 R Thigh",
+		"Bip01 L Calf",
+		"Bip01 R Calf"
+	]
+	for bone_name in names:
+		_biped_bones[bone_name] = _biped_skeleton.find_bone(bone_name)
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
+
+
+func _set_biped_rotation(bone_name: String, angle: float) -> void:
+	if _biped_skeleton == null:
+		return
+	var bone_index := int(_biped_bones.get(bone_name, -1))
+	if bone_index >= 0:
+		_biped_skeleton.set_bone_pose_rotation(bone_index, Quaternion(Vector3.RIGHT, angle))
+
+
+func _animate_biped(delta: float, horiz_speed: float, is_sprinting: bool) -> void:
+	if _biped_skeleton == null:
+		return
+	if not is_on_floor():
+		_set_biped_rotation("Bip01 Spine", -0.12)
+		_set_biped_rotation("Bip01 Spine1", -0.08)
+		_set_biped_rotation("Bip01 L Thigh", 0.52)
+		_set_biped_rotation("Bip01 R Thigh", -0.38)
+		_set_biped_rotation("Bip01 L Calf", -0.62)
+		_set_biped_rotation("Bip01 R Calf", 0.28)
+		_set_biped_rotation("Bip01 L UpperArm", -0.48)
+		_set_biped_rotation("Bip01 R UpperArm", 0.42)
+		return
+
+	if horiz_speed > 0.35:
+		var frequency := 12.0 if is_sprinting else 8.4
+		_walk_phase += delta * frequency
+		var phase_sin := sin(_walk_phase)
+		var phase_cos := cos(_walk_phase)
+		var stride := 0.48 if is_sprinting else 0.34
+		var step_half := int(floor(_walk_phase / PI))
+		if step_half != _last_step_half:
+			_last_step_half = step_half
+			GameState.play_sfx("footstep")
+		_set_biped_rotation("Bip01 L Thigh", phase_sin * stride)
+		_set_biped_rotation("Bip01 R Thigh", -phase_sin * stride)
+		_set_biped_rotation("Bip01 L Calf", maxf(0.0, -phase_cos) * 0.72)
+		_set_biped_rotation("Bip01 R Calf", maxf(0.0, phase_cos) * 0.72)
+		_set_biped_rotation("Bip01 L UpperArm", -phase_sin * stride * 0.72 - 0.10)
+		_set_biped_rotation("Bip01 R UpperArm", phase_sin * stride * 0.72 - 0.10)
+		_set_biped_rotation("Bip01 L Forearm", 0.22 + maxf(0.0, phase_sin) * 0.18)
+		_set_biped_rotation("Bip01 R Forearm", 0.22 + maxf(0.0, -phase_sin) * 0.18)
+		_set_biped_rotation("Bip01 Spine", -0.10 if is_sprinting else -0.045)
+		_set_biped_rotation("Bip01 Spine1", -phase_sin * 0.035)
+	else:
+		_idle_phase += delta * 2.0
+		var breath := sin(_idle_phase)
+		_set_biped_rotation("Bip01 L Thigh", 0.0)
+		_set_biped_rotation("Bip01 R Thigh", 0.0)
+		_set_biped_rotation("Bip01 L Calf", 0.0)
+		_set_biped_rotation("Bip01 R Calf", 0.0)
+		_set_biped_rotation("Bip01 L UpperArm", -0.10)
+		_set_biped_rotation("Bip01 R UpperArm", -0.10)
+		_set_biped_rotation("Bip01 L Forearm", 0.18)
+		_set_biped_rotation("Bip01 R Forearm", 0.18)
+		_set_biped_rotation("Bip01 Spine", breath * 0.018)
+		_set_biped_rotation("Bip01 Spine1", sin(_idle_phase * 0.5) * 0.012)
 
 func _animate_character(delta: float, horiz_speed: float, is_sprinting: bool) -> void:
 	if _hip == null:
