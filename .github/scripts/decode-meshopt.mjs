@@ -1,6 +1,6 @@
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { textureCompress } from '@gltf-transform/functions';
+import { dequantize, textureCompress } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
 
@@ -21,7 +21,10 @@ for (const extension of document.getRoot().listExtensionsUsed()) {
 }
 
 // Convert embedded WebP images to PNG so Godot does not need EXT_texture_webp.
-await document.transform(textureCompress({ encoder: sharp, targetFormat: 'png' }));
+await document.transform(
+  dequantize(),
+  textureCompress({ encoder: sharp, targetFormat: 'png' }),
+);
 for (const extension of document.getRoot().listExtensionsUsed()) {
   if (extension.extensionName === 'EXT_texture_webp') extension.dispose();
 }
