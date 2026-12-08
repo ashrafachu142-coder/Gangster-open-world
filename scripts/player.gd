@@ -247,7 +247,7 @@ func _cache_biped_skeleton() -> void:
 		var best_index := -1
 		for bone_index in range(_biped_skeleton.get_bone_count()):
 			var bone_name := _biped_skeleton.get_bone_name(bone_index).to_lower()
-			var compact := bone_name.replace("mixamorig:", "").replace("bip01", "").replace(".", "").replace("_", "").replace("-", "")
+			var compact := bone_name.replace("mixamorig:", "").replace("bip01", "").replace(".", "").replace("_", "").replace("-", "").replace(" ", "")
 			for pattern in patterns:
 				var p := String(pattern).to_lower().replace("_", "")
 				if compact == p or compact.ends_with(p) or compact.contains(p):
