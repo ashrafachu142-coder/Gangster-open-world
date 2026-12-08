@@ -59,6 +59,55 @@ func _ready() -> void:
 	_show_title_screen()
 
 
+func _build_native_touch_controls(root: Control) -> void:
+	# Pillowfort's JavaScript gamepad only exists in web builds. Provide native
+	# Android touch buttons so exported APKs and phone-editor playtests can move.
+	if OS.get_name() != "Android":
+		return
+	var controls := [
+		{"label":"◀","action":"move_left","x":18,"y":-146},
+		{"label":"▲","action":"move_forward","x":88,"y":-216},
+		{"label":"▼","action":"move_back","x":88,"y":-76},
+		{"label":"▶","action":"move_right","x":158,"y":-146},
+		{"label":"JUMP","action":"jump","x":-164,"y":-222,"right":true},
+		{"label":"RUN","action":"sprint","x":-88,"y":-146,"right":true},
+		{"label":"USE","action":"interact","x":-164,"y":-146,"right":true}
+	]
+	for item in controls:
+		var btn := Button.new()
+		btn.text = item.label
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.custom_minimum_size = Vector2(62, 62)
+		btn.modulate = Color(1, 1, 1, 0.78)
+		btn.anchor_top = 1.0
+		btn.anchor_bottom = 1.0
+		if item.get("right", false):
+			btn.anchor_left = 1.0
+			btn.anchor_right = 1.0
+			btn.offset_left = float(item.x)
+			btn.offset_right = float(item.x) + 62.0
+		else:
+			btn.anchor_left = 0.0
+			btn.anchor_right = 0.0
+			btn.offset_left = float(item.x)
+			btn.offset_right = float(item.x) + 62.0
+		btn.offset_top = float(item.y)
+		btn.offset_bottom = float(item.y) + 62.0
+		btn.add_theme_font_size_override("font_size", 15)
+		var action := String(item.action)
+		btn.button_down.connect(_press_native_action.bind(action))
+		btn.button_up.connect(_release_native_action.bind(action))
+		root.add_child(btn)
+
+
+func _press_native_action(action: String) -> void:
+	Input.action_press(action)
+
+
+func _release_native_action(action: String) -> void:
+	Input.action_release(action)
+
+
 func _make_font(ttf_path: String) -> FontVariation:
 	var fv := FontVariation.new()
 	fv.base_font = load(ttf_path)
@@ -125,6 +174,7 @@ func _build_hud() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(root)
+	_build_native_touch_controls(root)
 
 	var top_bar := HBoxContainer.new()
 	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
