@@ -227,48 +227,35 @@ func _physics_process(delta: float) -> void:
 func _cache_biped_skeleton() -> void:
 	_biped_skeleton = _find_skeleton(visual_root)
 	if _biped_skeleton == null:
-		push_warning("Player: imported GLB has no Skeleton3D; checking AnimationPlayer/procedural fallback.")
+		push_warning("Player: no Skeleton3D found on Male Adult 04.")
 		return
 
-	# Support Bip01, Mixamo, Ready Player Me, generic humanoid and common GLB naming.
-	# The previous implementation only looked for exact Bip01 names, so other rigs
-	# silently received no bone poses and appeared frozen.
-	var role_patterns := {
-		"Bip01 Spine": ["spine", "spine1", "spine2", "torso"],
-		"Bip01 Spine1": ["spine1", "spine2", "chest", "upperchest"],
-		"Bip01 Head": ["head", "neckhead"],
-		"Bip01 L UpperArm": ["leftarm", "lupperarm", "upperarm_l", "arm_l", "leftshoulder"],
-		"Bip01 R UpperArm": ["rightarm", "rupperarm", "upperarm_r", "arm_r", "rightshoulder"],
-		"Bip01 L Forearm": ["leftforearm", "lowerarm_l", "lforearm", "forearm_l"],
-		"Bip01 R Forearm": ["rightforearm", "lowerarm_r", "rforearm", "forearm_r"],
-		"Bip01 L Thigh": ["leftupleg", "leftthigh", "thigh_l", "lthigh", "upleg_l"],
-		"Bip01 R Thigh": ["rightupleg", "rightthigh", "thigh_r", "rthigh", "upleg_r"],
-		"Bip01 L Calf": ["leftleg", "leftcalf", "calf_l", "shin_l", "lcalf"],
-		"Bip01 R Calf": ["rightleg", "rightcalf", "calf_r", "shin_r", "rcalf"]
+	# Exact-name mapping first: substring matching previously risked assigning
+	# Spine1/Spine2 to the wrong role and silently skipping limbs.
+	var aliases := {
+		"Bip01 Spine": ["bip01 spine", "spine"],
+		"Bip01 Spine1": ["bip01 spine1", "spine1"],
+		"Bip01 Head": ["bip01 head", "head"],
+		"Bip01 L UpperArm": ["bip01 l upperarm", "leftupperarm", "upperarm_l"],
+		"Bip01 R UpperArm": ["bip01 r upperarm", "rightupperarm", "upperarm_r"],
+		"Bip01 L Forearm": ["bip01 l forearm", "leftforearm", "lowerarm_l"],
+		"Bip01 R Forearm": ["bip01 r forearm", "rightforearm", "lowerarm_r"],
+		"Bip01 L Thigh": ["bip01 l thigh", "leftthigh", "thigh_l"],
+		"Bip01 R Thigh": ["bip01 r thigh", "rightthigh", "thigh_r"],
+		"Bip01 L Calf": ["bip01 l calf", "leftcalf", "calf_l"],
+		"Bip01 R Calf": ["bip01 r calf", "rightcalf", "calf_r"]
 	}
-	var assigned: Dictionary = {}
-	for role in role_patterns:
-		var patterns: Array = role_patterns[role]
-		var best_index := -1
-		for bone_index in range(_biped_skeleton.get_bone_count()):
-			var bone_name := _biped_skeleton.get_bone_name(bone_index).to_lower()
-			var compact := bone_name.replace("mixamorig:", "").replace("bip01", "").replace(".", "").replace("_", "").replace("-", "").replace(" ", "")
-			for pattern in patterns:
-				var p := String(pattern).to_lower().replace("_", "")
-				if compact == p or compact.ends_with(p) or compact.contains(p):
-					# Avoid assigning the same bone to two roles.
-					if not assigned.has(bone_index):
-						best_index = bone_index
-						break
-			if best_index >= 0:
+	var names_to_indices: Dictionary = {}
+	for i in range(_biped_skeleton.get_bone_count()):
+		names_to_indices[String(_biped_skeleton.get_bone_name(i)).to_lower().strip_edges()] = i
+	for role in aliases:
+		for alias in aliases[role]:
+			if names_to_indices.has(alias):
+				_biped_bones[role] = names_to_indices[alias]
 				break
-		if best_index >= 0:
-			_biped_bones[role] = best_index
-			assigned[best_index] = role
-	if _biped_bones.is_empty():
-		push_warning("Player: Skeleton3D found but no recognized humanoid bones. Use imported clips if available.")
-	else:
-		print("Player procedural bone map: ", _biped_bones)
+	print("Male Adult 04 exact procedural bone map: ", _biped_bones)
+	if _biped_bones.size() < 8:
+		push_warning("Player: incomplete humanoid bone map (%d roles); check imported skeleton names." % _biped_bones.size())
 
 
 func _find_skeleton(node: Node) -> Skeleton3D:
@@ -309,7 +296,7 @@ func _animate_biped(delta: float, horiz_speed: float, is_sprinting: bool) -> voi
 		_walk_phase += delta * frequency
 		var phase_sin := sin(_walk_phase)
 		var phase_cos := cos(_walk_phase)
-		var stride := 0.48 if is_sprinting else 0.34
+		var stride := 0.72 if is_sprinting else 0.56
 		var step_half := int(floor(_walk_phase / PI))
 		if step_half != _last_step_half:
 			_last_step_half = step_half
@@ -318,8 +305,8 @@ func _animate_biped(delta: float, horiz_speed: float, is_sprinting: bool) -> voi
 		_set_biped_rotation("Bip01 R Thigh", -phase_sin * stride)
 		_set_biped_rotation("Bip01 L Calf", maxf(0.0, -phase_cos) * 0.72)
 		_set_biped_rotation("Bip01 R Calf", maxf(0.0, phase_cos) * 0.72)
-		_set_biped_rotation("Bip01 L UpperArm", -phase_sin * stride * 0.72 - 0.10)
-		_set_biped_rotation("Bip01 R UpperArm", phase_sin * stride * 0.72 - 0.10)
+		_set_biped_rotation("Bip01 L UpperArm", -phase_sin * stride * 0.82 - 0.12)
+		_set_biped_rotation("Bip01 R UpperArm", phase_sin * stride * 0.82 - 0.12)
 		_set_biped_rotation("Bip01 L Forearm", 0.22 + maxf(0.0, phase_sin) * 0.18)
 		_set_biped_rotation("Bip01 R Forearm", 0.22 + maxf(0.0, -phase_sin) * 0.18)
 		_set_biped_rotation("Bip01 Spine", -0.10 if is_sprinting else -0.045)
