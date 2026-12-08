@@ -223,21 +223,47 @@ func _physics_process(delta: float) -> void:
 func _cache_biped_skeleton() -> void:
 	_biped_skeleton = _find_skeleton(visual_root)
 	if _biped_skeleton == null:
+		push_warning("Player: imported GLB has no Skeleton3D; checking AnimationPlayer/procedural fallback.")
 		return
-	var names := [
-		"Bip01 Spine",
-		"Bip01 Spine1",
-		"Bip01 L UpperArm",
-		"Bip01 R UpperArm",
-		"Bip01 L Forearm",
-		"Bip01 R Forearm",
-		"Bip01 L Thigh",
-		"Bip01 R Thigh",
-		"Bip01 L Calf",
-		"Bip01 R Calf"
-	]
-	for bone_name in names:
-		_biped_bones[bone_name] = _biped_skeleton.find_bone(bone_name)
+
+	# Support Bip01, Mixamo, Ready Player Me, generic humanoid and common GLB naming.
+	# The previous implementation only looked for exact Bip01 names, so other rigs
+	# silently received no bone poses and appeared frozen.
+	var role_patterns := {
+		"Bip01 Spine": ["spine", "spine1", "spine2", "torso"],
+		"Bip01 Spine1": ["spine1", "spine2", "chest", "upperchest"],
+		"Bip01 L UpperArm": ["leftarm", "lupperarm", "upperarm_l", "arm_l", "leftshoulder"],
+		"Bip01 R UpperArm": ["rightarm", "rupperarm", "upperarm_r", "arm_r", "rightshoulder"],
+		"Bip01 L Forearm": ["leftforearm", "lowerarm_l", "lforearm", "forearm_l"],
+		"Bip01 R Forearm": ["rightforearm", "lowerarm_r", "rforearm", "forearm_r"],
+		"Bip01 L Thigh": ["leftupleg", "leftthigh", "thigh_l", "lthigh", "upleg_l"],
+		"Bip01 R Thigh": ["rightupleg", "rightthigh", "thigh_r", "rthigh", "upleg_r"],
+		"Bip01 L Calf": ["leftleg", "leftcalf", "calf_l", "shin_l", "lcalf"],
+		"Bip01 R Calf": ["rightleg", "rightcalf", "calf_r", "shin_r", "rcalf"]
+	}
+	var assigned: Dictionary = {}
+	for role in role_patterns:
+		var patterns: Array = role_patterns[role]
+		var best_index := -1
+		for bone_index in range(_biped_skeleton.get_bone_count()):
+			var bone_name := _biped_skeleton.get_bone_name(bone_index).to_lower()
+			var compact := bone_name.replace("mixamorig:", "").replace("bip01", "").replace(".", "").replace("_", "").replace("-", "")
+			for pattern in patterns:
+				var p := String(pattern).to_lower().replace("_", "")
+				if compact == p or compact.ends_with(p) or compact.contains(p):
+					# Avoid assigning the same bone to two roles.
+					if not assigned.has(bone_index):
+						best_index = bone_index
+						break
+			if best_index >= 0:
+				break
+		if best_index >= 0:
+			_biped_bones[role] = best_index
+			assigned[best_index] = role
+	if _biped_bones.is_empty():
+		push_warning("Player: Skeleton3D found but no recognized humanoid bones. Use imported clips if available.")
+	else:
+		print("Player procedural bone map: ", _biped_bones)
 
 
 func _find_skeleton(node: Node) -> Skeleton3D:
