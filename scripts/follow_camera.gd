@@ -4,9 +4,9 @@ extends Node3D
 @export var mouse_sensitivity: float = 0.0032
 @export var min_pitch_deg: float = -48.0
 @export var max_pitch_deg: float = 24.0
-@export var foot_distance: float = 2.85
+@export var foot_distance: float = 2.35
 @export var drive_distance: float = 6.2
-@export var foot_height: float = 1.38
+@export var foot_height: float = 1.52
 @export var drive_height: float = 2.05
 
 @onready var spring_arm: SpringArm3D = $SpringArm3D
