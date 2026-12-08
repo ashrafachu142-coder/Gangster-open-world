@@ -212,6 +212,10 @@ func _physics_process(delta: float) -> void:
 		visual_root.rotation.y = _facing_yaw
 
 	if not _play_skeletal_animation(horiz_speed, is_sprinting):
+		# Stop partial imported clips before procedural posing; otherwise they fight bone poses.
+		if _skeletal_player != null and _skeletal_player.is_playing():
+			_skeletal_player.stop()
+		_last_skeletal_state = "procedural"
 		if _biped_skeleton != null:
 			_animate_biped(delta, horiz_speed, is_sprinting)
 		else:
@@ -232,6 +236,7 @@ func _cache_biped_skeleton() -> void:
 	var role_patterns := {
 		"Bip01 Spine": ["spine", "spine1", "spine2", "torso"],
 		"Bip01 Spine1": ["spine1", "spine2", "chest", "upperchest"],
+		"Bip01 Head": ["head", "neckhead"],
 		"Bip01 L UpperArm": ["leftarm", "lupperarm", "upperarm_l", "arm_l", "leftshoulder"],
 		"Bip01 R UpperArm": ["rightarm", "rupperarm", "upperarm_r", "arm_r", "rightshoulder"],
 		"Bip01 L Forearm": ["leftforearm", "lowerarm_l", "lforearm", "forearm_l"],
@@ -290,6 +295,7 @@ func _animate_biped(delta: float, horiz_speed: float, is_sprinting: bool) -> voi
 	if not is_on_floor():
 		_set_biped_rotation("Bip01 Spine", -0.12)
 		_set_biped_rotation("Bip01 Spine1", -0.08)
+		_set_biped_rotation("Bip01 Head", 0.06)
 		_set_biped_rotation("Bip01 L Thigh", 0.52)
 		_set_biped_rotation("Bip01 R Thigh", -0.38)
 		_set_biped_rotation("Bip01 L Calf", -0.62)
@@ -318,6 +324,7 @@ func _animate_biped(delta: float, horiz_speed: float, is_sprinting: bool) -> voi
 		_set_biped_rotation("Bip01 R Forearm", 0.22 + maxf(0.0, -phase_sin) * 0.18)
 		_set_biped_rotation("Bip01 Spine", -0.10 if is_sprinting else -0.045)
 		_set_biped_rotation("Bip01 Spine1", -phase_sin * 0.035)
+		_set_biped_rotation("Bip01 Head", phase_sin * 0.025)
 	else:
 		_idle_phase += delta * 2.0
 		var breath := sin(_idle_phase)
@@ -331,6 +338,7 @@ func _animate_biped(delta: float, horiz_speed: float, is_sprinting: bool) -> voi
 		_set_biped_rotation("Bip01 R Forearm", 0.18)
 		_set_biped_rotation("Bip01 Spine", breath * 0.018)
 		_set_biped_rotation("Bip01 Spine1", sin(_idle_phase * 0.5) * 0.012)
+		_set_biped_rotation("Bip01 Head", sin(_idle_phase * 0.4) * 0.018)
 
 func _animate_character(delta: float, horiz_speed: float, is_sprinting: bool) -> void:
 	if _hip == null:
