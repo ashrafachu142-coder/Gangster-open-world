@@ -46,11 +46,12 @@ jobs:
           cp project.godot /tmp/project.godot.with-plugin
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p = Path("project.godot")
           s = p.read_text()
-          s = re.sub(r"(?ms)^\\[editor_plugins\\]\\n.*?(?=^\\[|\\Z)", "", s)
-          p.write_text(s)
+          plugin_section = '\\n[editor_plugins]\\nenabled=PackedStringArray("res://addons/retarget_ci/plugin.cfg")\\n'
+          if plugin_section not in s:
+              raise SystemExit("Expected temporary retarget plugin setting was not found.")
+          p.write_text(s.replace(plugin_section, "\\n"))
           PY
           /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --editor --path . --import
           cp /tmp/project.godot.with-plugin project.godot
