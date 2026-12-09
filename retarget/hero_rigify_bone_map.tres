@@ -1,0 +1,29 @@
+[gd_resource type="BoneMap" load_steps=2 format=3]
+
+[sub_resource type="SkeletonProfileHumanoid" id="Humanoid"]
+
+[resource]
+profile = SubResource("Humanoid")
+bone_map/Root = &""
+bone_map/Hips = &"root.x"
+bone_map/Spine = &"spine_01.x"
+bone_map/Chest = &"spine_02.x"
+bone_map/UpperChest = &"spine_03.x"
+bone_map/Neck = &"neck.x"
+bone_map/Head = &"head.x"
+bone_map/LeftShoulder = &"shoulder.l"
+bone_map/LeftUpperArm = &"arm_stretch.l"
+bone_map/LeftLowerArm = &"forearm_stretch.l"
+bone_map/LeftHand = &"hand.l"
+bone_map/RightShoulder = &"shoulder.r"
+bone_map/RightUpperArm = &"arm_stretch.r"
+bone_map/RightLowerArm = &"forearm_stretch.r"
+bone_map/RightHand = &"hand.r"
+bone_map/LeftUpperLeg = &"thigh_stretch.l"
+bone_map/LeftLowerLeg = &"leg_stretch.l"
+bone_map/LeftFoot = &"foot.l"
+bone_map/LeftToes = &"toes_01.l"
+bone_map/RightUpperLeg = &"thigh_stretch.r"
+bone_map/RightLowerLeg = &"leg_stretch.r"
+bone_map/RightFoot = &"foot.r"
+bone_map/RightToes = &"toes_01.r"

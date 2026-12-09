@@ -33,8 +33,7 @@ var _skeletal_clips: Dictionary = {}
 var _last_skeletal_state: String = ""
 var _biped_skeleton: Skeleton3D = null
 var _biped_bones: Dictionary = {}
-
-
+var _biped_base_rotations: Dictionary = {}
 func _ready() -> void:
 	GameState.player = self
 	_cache_bones()
@@ -227,23 +226,23 @@ func _physics_process(delta: float) -> void:
 func _cache_biped_skeleton() -> void:
 	_biped_skeleton = _find_skeleton(visual_root)
 	if _biped_skeleton == null:
-		push_warning("Player: no Skeleton3D found on Male Adult 04.")
+		push_warning("Player: no Skeleton3D found on the active hero model.")
 		return
 
 	# Exact-name mapping first: substring matching previously risked assigning
 	# Spine1/Spine2 to the wrong role and silently skipping limbs.
 	var aliases := {
-		"Bip01 Spine": ["bip01 spine", "spine"],
-		"Bip01 Spine1": ["bip01 spine1", "spine1"],
-		"Bip01 Head": ["bip01 head", "head"],
-		"Bip01 L UpperArm": ["bip01 l upperarm", "leftupperarm", "upperarm_l"],
-		"Bip01 R UpperArm": ["bip01 r upperarm", "rightupperarm", "upperarm_r"],
-		"Bip01 L Forearm": ["bip01 l forearm", "leftforearm", "lowerarm_l"],
-		"Bip01 R Forearm": ["bip01 r forearm", "rightforearm", "lowerarm_r"],
-		"Bip01 L Thigh": ["bip01 l thigh", "leftthigh", "thigh_l"],
-		"Bip01 R Thigh": ["bip01 r thigh", "rightthigh", "thigh_r"],
-		"Bip01 L Calf": ["bip01 l calf", "leftcalf", "calf_l"],
-		"Bip01 R Calf": ["bip01 r calf", "rightcalf", "calf_r"]
+		"Bip01 Spine": ["spine_01.x", "bip01 spine", "spine"],
+		"Bip01 Spine1": ["spine_02.x", "spine_03.x", "bip01 spine1", "spine1"],
+		"Bip01 Head": ["head.x", "bip01 head", "head"],
+		"Bip01 L UpperArm": ["arm_stretch.l", "bip01 l upperarm", "leftupperarm", "upperarm_l"],
+		"Bip01 R UpperArm": ["arm_stretch.r", "bip01 r upperarm", "rightupperarm", "upperarm_r"],
+		"Bip01 L Forearm": ["forearm_stretch.l", "bip01 l forearm", "leftforearm", "lowerarm_l"],
+		"Bip01 R Forearm": ["forearm_stretch.r", "bip01 r forearm", "rightforearm", "lowerarm_r"],
+		"Bip01 L Thigh": ["thigh_stretch.l", "bip01 l thigh", "leftthigh", "thigh_l"],
+		"Bip01 R Thigh": ["thigh_stretch.r", "bip01 r thigh", "rightthigh", "thigh_r"],
+		"Bip01 L Calf": ["leg_stretch.l", "bip01 l calf", "leftcalf", "calf_l"],
+		"Bip01 R Calf": ["leg_stretch.r", "bip01 r calf", "rightcalf", "calf_r"]
 	}
 	var names_to_indices: Dictionary = {}
 	for i in range(_biped_skeleton.get_bone_count()):
@@ -253,10 +252,31 @@ func _cache_biped_skeleton() -> void:
 			if names_to_indices.has(alias):
 				_biped_bones[role] = names_to_indices[alias]
 				break
-	print("Male Adult 04 exact procedural bone map: ", _biped_bones)
+	print("Hero procedural bone map: ", _biped_bones)
+	_biped_base_rotations.clear()
+	for role in _biped_bones:
+		var bone_index: int = int(_biped_bones[role])
+		_biped_base_rotations[role] = _biped_skeleton.get_bone_pose_rotation(bone_index)
+
 	if _biped_bones.size() < 8:
 		push_warning("Player: incomplete humanoid bone map (%d roles); check imported skeleton names." % _biped_bones.size())
 
+
+
+	# TEMP_HERO_SKELETON_DIAGNOSTIC
+	var report_path := "user://hero_skeleton_report.txt"
+	var report := FileAccess.open(report_path, FileAccess.WRITE)
+	if report != null and _biped_skeleton != null:
+		report.store_line("HERO SKELETON REST AND POSE REPORT")
+		for role in _biped_bones:
+			var idx: int = int(_biped_bones[role])
+			var rest: Transform3D = _biped_skeleton.get_bone_rest(idx)
+			var pose: Quaternion = _biped_skeleton.get_bone_pose_rotation(idx)
+			report.store_line("%s | bone=%s | parent=%d | rest=%s | pose=%s" % [role, _biped_skeleton.get_bone_name(idx), _biped_skeleton.get_bone_parent(idx), str(rest.basis.get_rotation_quaternion()), str(pose)])
+		report.close()
+		print("Skeleton diagnostic saved: ", report_path)
+	else:
+		print("Could not create skeleton diagnostic report.")
 
 func _find_skeleton(node: Node) -> Skeleton3D:
 	if node is Skeleton3D:
@@ -279,53 +299,45 @@ func _set_biped_rotation(bone_name: String, angle: float) -> void:
 func _animate_biped(delta: float, horiz_speed: float, is_sprinting: bool) -> void:
 	if _biped_skeleton == null:
 		return
+
+	# Restore imported pose before applying procedural movement.
+	for role in _biped_bones:
+		var bone_index: int = int(_biped_bones[role])
+		var base_rotation: Quaternion = _biped_base_rotations.get(role, Quaternion.IDENTITY)
+		_biped_skeleton.set_bone_pose_rotation(bone_index, base_rotation)
+
 	if not is_on_floor():
-		_set_biped_rotation("Bip01 Spine", -0.12)
-		_set_biped_rotation("Bip01 Spine1", -0.08)
-		_set_biped_rotation("Bip01 Head", 0.06)
-		_set_biped_rotation("Bip01 L Thigh", 0.52)
-		_set_biped_rotation("Bip01 R Thigh", -0.38)
-		_set_biped_rotation("Bip01 L Calf", -0.62)
-		_set_biped_rotation("Bip01 R Calf", 0.28)
-		_set_biped_rotation("Bip01 L UpperArm", -0.48)
-		_set_biped_rotation("Bip01 R UpperArm", 0.42)
+		_set_biped_pose_offset("Bip01 L UpperArm", -0.10)
+		_set_biped_pose_offset("Bip01 R UpperArm", -0.10)
+		_set_biped_pose_offset("Bip01 L Thigh", 0.10)
+		_set_biped_pose_offset("Bip01 R Thigh", -0.08)
 		return
 
 	if horiz_speed > 0.35:
-		var frequency := 12.0 if is_sprinting else 8.4
-		_walk_phase += delta * frequency
-		var phase_sin := sin(_walk_phase)
-		var phase_cos := cos(_walk_phase)
-		var stride := 0.72 if is_sprinting else 0.56
-		var step_half := int(floor(_walk_phase / PI))
-		if step_half != _last_step_half:
-			_last_step_half = step_half
-			GameState.play_sfx("footstep")
-		_set_biped_rotation("Bip01 L Thigh", phase_sin * stride)
-		_set_biped_rotation("Bip01 R Thigh", -phase_sin * stride)
-		_set_biped_rotation("Bip01 L Calf", maxf(0.0, -phase_cos) * 0.72)
-		_set_biped_rotation("Bip01 R Calf", maxf(0.0, phase_cos) * 0.72)
-		_set_biped_rotation("Bip01 L UpperArm", -phase_sin * stride * 0.82 - 0.12)
-		_set_biped_rotation("Bip01 R UpperArm", phase_sin * stride * 0.82 - 0.12)
-		_set_biped_rotation("Bip01 L Forearm", 0.22 + maxf(0.0, phase_sin) * 0.18)
-		_set_biped_rotation("Bip01 R Forearm", 0.22 + maxf(0.0, -phase_sin) * 0.18)
-		_set_biped_rotation("Bip01 Spine", -0.10 if is_sprinting else -0.045)
-		_set_biped_rotation("Bip01 Spine1", -phase_sin * 0.035)
-		_set_biped_rotation("Bip01 Head", phase_sin * 0.025)
+		_walk_phase += delta * (9.0 if is_sprinting else 6.5)
+		var swing := sin(_walk_phase) * (0.22 if is_sprinting else 0.15)
+		_set_biped_pose_offset("Bip01 L Thigh", swing)
+		_set_biped_pose_offset("Bip01 R Thigh", -swing)
+		_set_biped_pose_offset("Bip01 L UpperArm", -swing * 0.65)
+		_set_biped_pose_offset("Bip01 R UpperArm", swing * 0.65)
+		_set_biped_pose_offset("Bip01 L Forearm", 0.08)
+		_set_biped_pose_offset("Bip01 R Forearm", 0.08)
 	else:
-		_idle_phase += delta * 2.0
-		var breath := sin(_idle_phase)
-		_set_biped_rotation("Bip01 L Thigh", 0.0)
-		_set_biped_rotation("Bip01 R Thigh", 0.0)
-		_set_biped_rotation("Bip01 L Calf", 0.0)
-		_set_biped_rotation("Bip01 R Calf", 0.0)
-		_set_biped_rotation("Bip01 L UpperArm", -0.10)
-		_set_biped_rotation("Bip01 R UpperArm", -0.10)
-		_set_biped_rotation("Bip01 L Forearm", 0.18)
-		_set_biped_rotation("Bip01 R Forearm", 0.18)
-		_set_biped_rotation("Bip01 Spine", breath * 0.018)
-		_set_biped_rotation("Bip01 Spine1", sin(_idle_phase * 0.5) * 0.012)
-		_set_biped_rotation("Bip01 Head", sin(_idle_phase * 0.4) * 0.018)
+		_idle_phase += delta * 1.8
+		var breath := sin(_idle_phase) * 0.012
+		_set_biped_pose_offset("Bip01 Spine", breath)
+		_set_biped_pose_offset("Bip01 Spine1", breath * 0.5)
+		_set_biped_pose_offset("Bip01 L UpperArm", -0.025)
+		_set_biped_pose_offset("Bip01 R UpperArm", -0.025)
+
+func _set_biped_pose_offset(role: String, angle: float) -> void:
+	if _biped_skeleton == null:
+		return
+	var bone_index: int = int(_biped_bones.get(role, -1))
+	if bone_index >= 0:
+		var base_rotation: Quaternion = _biped_base_rotations.get(role, Quaternion.IDENTITY)
+		var offset := Quaternion(Vector3.RIGHT, angle)
+		_biped_skeleton.set_bone_pose_rotation(bone_index, base_rotation * offset)
 
 func _animate_character(delta: float, horiz_speed: float, is_sprinting: bool) -> void:
 	if _hip == null:

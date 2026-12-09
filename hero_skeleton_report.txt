@@ -1,0 +1,12 @@
+HERO SKELETON REST AND POSE REPORT
+Bip01 Spine | bone=spine_01.x | parent=0 | rest=(-0.076776, -0.00329, 0.000254, 0.997043) | pose=(-0.076776, -0.00329, 0.000254, 0.997043)
+Bip01 Spine1 | bone=spine_02.x | parent=13 | rest=(-0.096185, 0.003286, 0.000318, 0.995358) | pose=(-0.096185, 0.003286, 0.000318, 0.995358)
+Bip01 Head | bone=head.x | parent=16 | rest=(-0.197001, -0.006628, -0.001318, 0.98038) | pose=(-0.197001, -0.006628, -0.001318, 0.98038)
+Bip01 L UpperArm | bone=arm_stretch.l | parent=234 | rest=(0.002196, -0.000359, 0.01629, 0.999865) | pose=(0.002196, -0.000359, 0.01629, 0.999865)
+Bip01 R UpperArm | bone=arm_stretch.r | parent=213 | rest=(0.002196, 0.000359, -0.01629, 0.999865) | pose=(0.002196, 0.000359, -0.01629, 0.999865)
+Bip01 L Forearm | bone=forearm_stretch.l | parent=235 | rest=(0.0, 0.0, -0.076984, 0.997032) | pose=(0.0, 0.0, -0.076984, 0.997032)
+Bip01 R Forearm | bone=forearm_stretch.r | parent=214 | rest=(0.0, -0.0, 0.076984, 0.997032) | pose=(0.0, -0.0, 0.076984, 0.997032)
+Bip01 L Thigh | bone=thigh_stretch.l | parent=0 | rest=(0.717191, 0.006405, 0.696791, 0.008856) | pose=(0.717191, 0.006405, 0.696791, 0.008856)
+Bip01 R Thigh | bone=thigh_stretch.r | parent=0 | rest=(0.717188, -0.006405, -0.696794, 0.008856) | pose=(0.717188, -0.006405, -0.696794, 0.008856)
+Bip01 L Calf | bone=leg_stretch.l | parent=1 | rest=(0.0, 0.0, 0.039297, 0.999228) | pose=(0.0, 0.0, 0.039297, 0.999228)
+Bip01 R Calf | bone=leg_stretch.r | parent=7 | rest=(-0.0, 0.0, -0.039297, 0.999228) | pose=(-0.0, 0.0, -0.039297, 0.999228)

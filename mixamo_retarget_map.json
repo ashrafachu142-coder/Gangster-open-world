@@ -1,0 +1,143 @@
+{
+  "hero": "assets/models/candidates/realistic-man-test.glb",
+  "hero_skeleton_nodes": 271,
+  "mapping": [
+    {
+      "mixamo": "mixamorig:Hips",
+      "hero": "root.x",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:Spine",
+      "hero": "spine_01.x",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:Spine1",
+      "hero": "spine_02.x",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:Spine2",
+      "hero": "spine_03.x",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:Neck",
+      "hero": "neck.x",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:Head",
+      "hero": "head.x",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:LeftShoulder",
+      "hero": "shoulder.l",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:LeftArm",
+      "hero": "arm_stretch.l",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:LeftForeArm",
+      "hero": "forearm_stretch.l",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:LeftHand",
+      "hero": "hand.l",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:RightShoulder",
+      "hero": "shoulder.r",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:RightArm",
+      "hero": "arm_stretch.r",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:RightForeArm",
+      "hero": "forearm_stretch.r",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:RightHand",
+      "hero": "hand.r",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:LeftUpLeg",
+      "hero": "thigh_stretch.l",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:LeftLeg",
+      "hero": "leg_stretch.l",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:LeftFoot",
+      "hero": "foot.l",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:LeftToeBase",
+      "hero": "toes_01.l",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:RightUpLeg",
+      "hero": "thigh_stretch.r",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:RightLeg",
+      "hero": "leg_stretch.r",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:RightFoot",
+      "hero": "foot.r",
+      "hero_bone_verified": true
+    },
+    {
+      "mixamo": "mixamorig:RightToeBase",
+      "hero": "toes_01.r",
+      "hero_bone_verified": true
+    }
+  ],
+  "animations": {
+    "Idle.fbx": {
+      "mixamo_bones_found": 66,
+      "has_hips": true,
+      "has_spine": true
+    },
+    "Jumping.fbx": {
+      "mixamo_bones_found": 66,
+      "has_hips": true,
+      "has_spine": true
+    },
+    "Running.fbx": {
+      "mixamo_bones_found": 66,
+      "has_hips": true,
+      "has_spine": true
+    },
+    "Start Walking.fbx": {
+      "mixamo_bones_found": 66,
+      "has_hips": true,
+      "has_spine": true
+    },
+    "Walking.fbx": {
+      "mixamo_bones_found": 66,
+      "has_hips": true,
+      "has_spine": true
+    }
+  }
+}

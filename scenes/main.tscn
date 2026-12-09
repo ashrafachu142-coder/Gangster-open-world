@@ -1,16 +1,16 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene format=3 uid="uid://c3vulb3cawles"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
-[ext_resource type="Script" path="res://scripts/city_builder.gd" id="2_city"]
-[ext_resource type="Script" path="res://scripts/environment_controller.gd" id="3_env"]
+[ext_resource type="Script" uid="uid://d34y4v4kryora" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://bxcacikwh17i0" path="res://scripts/city_builder.gd" id="2_city"]
+[ext_resource type="Script" uid="uid://cuoqkmljbsl11" path="res://scripts/environment_controller.gd" id="3_env"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="4_player"]
 [ext_resource type="PackedScene" path="res://scenes/vehicle.tscn" id="5_veh"]
-[ext_resource type="Script" path="res://scripts/follow_camera.gd" id="6_cam"]
-[ext_resource type="Script" path="res://scripts/contract_manager.gd" id="7_contract"]
-[ext_resource type="Script" path="res://scripts/audio_manager.gd" id="8_audio"]
-[ext_resource type="Script" path="res://scripts/hud.gd" id="9_hud"]
-[ext_resource type="Script" path="res://scripts/motion_blur_controller.gd" id="10_motion_blur"]
-[ext_resource type="Script" path="res://scripts/traffic_manager.gd" id="11_traffic"]
+[ext_resource type="Script" uid="uid://dmmvnjvsa43h0" path="res://scripts/follow_camera.gd" id="6_cam"]
+[ext_resource type="Script" uid="uid://dmtfdpkw2ai07" path="res://scripts/contract_manager.gd" id="7_contract"]
+[ext_resource type="Script" uid="uid://d3kgpomohenhs" path="res://scripts/audio_manager.gd" id="8_audio"]
+[ext_resource type="Script" uid="uid://b680w0iwtmc0" path="res://scripts/hud.gd" id="9_hud"]
+[ext_resource type="Script" uid="uid://bol1gev2wftt7" path="res://scripts/motion_blur_controller.gd" id="10_motion_blur"]
+[ext_resource type="Script" uid="uid://s3dpgt3aebmx" path="res://scripts/traffic_manager.gd" id="11_traffic"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.22, 0.34, 0.58, 1)
@@ -28,7 +28,6 @@ ambient_light_source = 2
 ambient_light_color = Color(0.62, 0.52, 0.56, 1)
 ambient_light_energy = 0.36
 tonemap_mode = 3
-tonemap_exposure = 1.0
 glow_enabled = true
 glow_intensity = 0.45
 glow_bloom = 0.15
@@ -39,6 +38,11 @@ fog_density = 0.0032
 fog_depth_begin = 28.0
 fog_depth_end = 175.0
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rain"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.76, 0.86, 0.96, 0.42)
+
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_rain"]
 emission_shape = 3
 emission_box_extents = Vector3(16, 2, 16)
@@ -48,29 +52,24 @@ initial_velocity_min = 19.0
 initial_velocity_max = 24.0
 gravity = Vector3(0, -12, 0)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rain"]
-transparency = 1
-shading_mode = 0
-albedo_color = Color(0.76, 0.86, 0.96, 0.42)
-
 [sub_resource type="BoxMesh" id="BoxMesh_rain"]
 material = SubResource("StandardMaterial3D_rain")
 size = Vector3(0.018, 0.72, 0.018)
 
-[node name="Main" type="Node3D" groups=["pf_scene"]]
+[node name="Main" type="Node3D" unique_id=673713207 groups=["pf_scene"]]
 script = ExtResource("1_main")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=507611313]
 environment = SubResource("Environment_1")
 
-[node name="SunLight" type="DirectionalLight3D" parent="."]
+[node name="SunLight" type="DirectionalLight3D" parent="." unique_id=1526462030]
 transform = Transform3D(0.422618, 0.310023, -0.85165, 0, 0.939693, 0.34202, 0.906308, -0.144544, 0.397131, 0, 30, 0)
 light_color = Color(1, 0.74, 0.42, 1)
 light_energy = 1.02
 shadow_enabled = true
 directional_shadow_max_distance = 110.0
 
-[node name="RainParticles" type="GPUParticles3D" parent="."]
+[node name="RainParticles" type="GPUParticles3D" parent="." unique_id=529787558]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 0)
 material_override = SubResource("StandardMaterial3D_rain")
 emitting = false
@@ -81,61 +80,59 @@ visibility_aabb = AABB(-20, -24, -20, 40, 28, 40)
 process_material = SubResource("ParticleProcessMaterial_rain")
 draw_pass_1 = SubResource("BoxMesh_rain")
 
-[node name="CityBuilder" type="Node3D" parent="."]
+[node name="CityBuilder" type="Node3D" parent="." unique_id=1924036082]
 script = ExtResource("2_city")
 
-[node name="EnvironmentController" type="Node" parent="."]
+[node name="EnvironmentController" type="Node" parent="." unique_id=596931453]
 script = ExtResource("3_env")
 world_env_path = NodePath("../WorldEnvironment")
 sun_light_path = NodePath("../SunLight")
 rain_particles_path = NodePath("../RainParticles")
 
-[node name="Player" parent="." instance=ExtResource("4_player")]
+[node name="Player" parent="." unique_id=1523246042 instance=ExtResource("4_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0.25, 8.5)
 
-[node name="Sedan_1" parent="." instance=ExtResource("5_veh")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0.05, 16.0)
-vehicle_type = "sedan"
+[node name="Sedan_1" parent="." unique_id=1571801661 instance=ExtResource("5_veh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0.05, 16)
 body_tint = Color(0.13, 0.36, 0.52, 1)
 
-[node name="Motorcycle_1" parent="." instance=ExtResource("5_veh")]
-transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 3.2, 0.05, -14.0)
+[node name="Motorcycle_1" parent="." unique_id=1242149488 instance=ExtResource("5_veh")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 3.2, 0.05, -14)
 vehicle_type = "motorcycle"
 body_tint = Color(0.82, 0.16, 0.12, 1)
 
-[node name="Rickshaw_1" parent="." instance=ExtResource("5_veh")]
-transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -18.0, 0.05, 3.2)
+[node name="Rickshaw_1" parent="." unique_id=1982863740 instance=ExtResource("5_veh")]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -18, 0.05, 3.2)
 vehicle_type = "rickshaw"
 
-[node name="Sedan_2" parent="." instance=ExtResource("5_veh")]
-transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 18.0, 0.05, -3.2)
-vehicle_type = "sedan"
+[node name="Sedan_2" parent="." unique_id=1416528182 instance=ExtResource("5_veh")]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 18, 0.05, -3.2)
 body_tint = Color(0.68, 0.64, 0.54, 1)
 
-[node name="FollowCamera" type="Node3D" parent="."]
+[node name="FollowCamera" type="Node3D" parent="." unique_id=1361842914]
 script = ExtResource("6_cam")
 
-[node name="SpringArm3D" type="SpringArm3D" parent="FollowCamera"]
+[node name="SpringArm3D" type="SpringArm3D" parent="FollowCamera" unique_id=1057933556]
 spring_length = 4.2
 margin = 0.25
 
-[node name="Camera3D" type="Camera3D" parent="FollowCamera/SpringArm3D"]
+[node name="Camera3D" type="Camera3D" parent="FollowCamera/SpringArm3D" unique_id=789117030]
 current = true
 fov = 66.0
 far = 260.0
 
-[node name="ContractManager" type="Node3D" parent="."]
+[node name="ContractManager" type="Node3D" parent="." unique_id=2065451904]
+physics_interpolation_mode = 1
 script = ExtResource("7_contract")
 
-[node name="AudioManager" type="Node" parent="."]
+[node name="AudioManager" type="Node" parent="." unique_id=2098470653]
 script = ExtResource("8_audio")
 
-[node name="HUD" type="Node" parent="."]
+[node name="HUD" type="Node" parent="." unique_id=1791951620]
 script = ExtResource("9_hud")
 
-[node name="MotionBlur" type="CanvasLayer" parent="."]
+[node name="MotionBlur" type="CanvasLayer" parent="." unique_id=115648301]
 script = ExtResource("10_motion_blur")
 
-[node name="TrafficManager" type="Node3D" parent="."]
+[node name="TrafficManager" type="Node3D" parent="." unique_id=1901029182]
 script = ExtResource("11_traffic")
-traffic_count = 8

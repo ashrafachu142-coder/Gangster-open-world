@@ -56,18 +56,25 @@ func _preload_models() -> void:
 
 
 func _init_materials() -> void:
-	# Asphalt PBR
+	# Asphalt PBR with a visible fallback when source textures are absent.
 	_asphalt_mat = StandardMaterial3D.new()
-	_asphalt_mat.albedo_texture = load("res://assets/textures/asphalt_albedo.png")
-	_asphalt_mat.normal_enabled = true
-	_asphalt_mat.normal_texture = load("res://assets/textures/asphalt_normal.png")
-	_asphalt_mat.normal_scale = 0.85
-	_asphalt_mat.roughness_texture = load("res://assets/textures/asphalt_roughness.png")
+	_asphalt_mat.albedo_color = Color(0.12, 0.13, 0.14)
+	var asphalt_albedo_path := "res://assets/textures/asphalt_albedo.png"
+	if ResourceLoader.exists(asphalt_albedo_path):
+		_asphalt_mat.albedo_texture = load(asphalt_albedo_path)
+	var asphalt_normal_path := "res://assets/textures/asphalt_normal.png"
+	if ResourceLoader.exists(asphalt_normal_path):
+		_asphalt_mat.normal_texture = load(asphalt_normal_path)
+		_asphalt_mat.normal_enabled = _asphalt_mat.normal_texture != null
+	else:
+		_asphalt_mat.normal_enabled = false
+	var asphalt_roughness_path := "res://assets/textures/asphalt_roughness.png"
+	if ResourceLoader.exists(asphalt_roughness_path):
+		_asphalt_mat.roughness_texture = load(asphalt_roughness_path)
 	_asphalt_mat.roughness = 0.84
-	_asphalt_mat.metallic = 0.04
+	_asphalt_mat.metallic = 0.02
 	_asphalt_mat.uv1_triplanar = true
 	_asphalt_mat.uv1_scale = Vector3(0.16, 0.16, 0.16)
-
 	# Sidewalk PBR
 	_sidewalk_mat = StandardMaterial3D.new()
 	_sidewalk_mat.albedo_texture = load("res://assets/textures/sidewalk_albedo.png")

@@ -1,0 +1,1232 @@
+NALLUR SYNDICATE - TERMUX ASSET AUDIT
+
+===== HERO GLB =====
+
+SKIN 0: root
+JOINT 0: toes_01.l
+  PARENT: 1
+JOINT 1: foot.l
+  PARENT: 3
+JOINT 2: leg_twist.l
+  PARENT: 3
+JOINT 3: leg_stretch.l
+  PARENT: 5
+JOINT 4: thigh_twist.l
+  PARENT: 5
+JOINT 5: thigh_stretch.l
+  PARENT: 254
+JOINT 6: toes_01.r
+  PARENT: 7
+JOINT 7: foot.r
+  PARENT: 9
+JOINT 8: leg_twist.r
+  PARENT: 9
+JOINT 9: leg_stretch.r
+  PARENT: 11
+JOINT 10: thigh_twist.r
+  PARENT: 11
+JOINT 11: thigh_stretch.r
+  PARENT: 254
+JOINT 12: DEF-forehead.L
+  PARENT: 206
+JOINT 13: DEF-forehead.R
+  PARENT: 206
+JOINT 14: DEF-forehead.L.001
+  PARENT: 206
+JOINT 15: DEF-forehead.R.001
+  PARENT: 206
+JOINT 16: DEF-forehead.L.002
+  PARENT: 206
+JOINT 17: DEF-forehead.R.002
+  PARENT: 206
+JOINT 18: DEF-temple.L
+  PARENT: 206
+JOINT 19: DEF-temple.R
+  PARENT: 206
+JOINT 20: DEF-brow.B.L
+  PARENT: 21
+JOINT 21: brow.B.L
+  PARENT: 56
+JOINT 22: DEF-brow.B.L.001
+  PARENT: 23
+JOINT 23: brow.B.L.001
+  PARENT: 56
+JOINT 24: DEF-brow.B.L.002
+  PARENT: 25
+JOINT 25: brow.B.L.002
+  PARENT: 56
+JOINT 26: DEF-brow.B.L.003
+  PARENT: 27
+JOINT 27: brow.B.L.003
+  PARENT: 56
+JOINT 28: brow.B.L.004
+  PARENT: 56
+JOINT 29: lid.B.L
+  PARENT: 56
+JOINT 30: lid.B.L.001
+  PARENT: 56
+JOINT 31: lid.B.L.002
+  PARENT: 56
+JOINT 32: lid.B.L.003
+  PARENT: 56
+JOINT 33: lid.T.L
+  PARENT: 56
+JOINT 34: lid.T.L.001
+  PARENT: 56
+JOINT 35: lid.T.L.002
+  PARENT: 56
+JOINT 36: lid.T.L.003
+  PARENT: 56
+JOINT 37: DEF_eye.L
+  PARENT: 38
+JOINT 38: MCH-eye.L
+  PARENT: 56
+JOINT 39: MCH-eye.L.001
+  PARENT: 56
+JOINT 40: DEF-lid.B.L
+  PARENT: 41
+JOINT 41: MCH-lid.B.L
+  PARENT: 56
+JOINT 42: DEF-lid.B.L.001
+  PARENT: 43
+JOINT 43: MCH-lid.B.L.001
+  PARENT: 56
+JOINT 44: DEF-lid.B.L.002
+  PARENT: 45
+JOINT 45: MCH-lid.B.L.002
+  PARENT: 56
+JOINT 46: DEF-lid.B.L.003
+  PARENT: 47
+JOINT 47: MCH-lid.B.L.003
+  PARENT: 56
+JOINT 48: DEF-lid.T.L
+  PARENT: 49
+JOINT 49: MCH-lid.T.L
+  PARENT: 56
+JOINT 50: DEF-lid.T.L.001
+  PARENT: 51
+JOINT 51: MCH-lid.T.L.001
+  PARENT: 56
+JOINT 52: DEF-lid.T.L.002
+  PARENT: 53
+JOINT 53: MCH-lid.T.L.002
+  PARENT: 56
+JOINT 54: DEF-lid.T.L.003
+  PARENT: 55
+JOINT 55: MCH-lid.T.L.003
+  PARENT: 56
+JOINT 56: master_eye.L
+  PARENT: 206
+JOINT 57: DEF-brow.B.R
+  PARENT: 58
+JOINT 58: brow.B.R
+  PARENT: 93
+JOINT 59: DEF-brow.B.R.001
+  PARENT: 60
+JOINT 60: brow.B.R.001
+  PARENT: 93
+JOINT 61: DEF-brow.B.R.002
+  PARENT: 62
+JOINT 62: brow.B.R.002
+  PARENT: 93
+JOINT 63: DEF-brow.B.R.003
+  PARENT: 64
+JOINT 64: brow.B.R.003
+  PARENT: 93
+JOINT 65: brow.B.R.004
+  PARENT: 93
+JOINT 66: lid.B.R
+  PARENT: 93
+JOINT 67: lid.B.R.001
+  PARENT: 93
+JOINT 68: lid.B.R.002
+  PARENT: 93
+JOINT 69: lid.B.R.003
+  PARENT: 93
+JOINT 70: lid.T.R
+  PARENT: 93
+JOINT 71: lid.T.R.001
+  PARENT: 93
+JOINT 72: lid.T.R.002
+  PARENT: 93
+JOINT 73: lid.T.R.003
+  PARENT: 93
+JOINT 74: DEF_eye.R
+  PARENT: 75
+JOINT 75: MCH-eye.R
+  PARENT: 93
+JOINT 76: MCH-eye.R.001
+  PARENT: 93
+JOINT 77: DEF-lid.B.R
+  PARENT: 78
+JOINT 78: MCH-lid.B.R
+  PARENT: 93
+JOINT 79: DEF-lid.B.R.001
+  PARENT: 80
+JOINT 80: MCH-lid.B.R.001
+  PARENT: 93
+JOINT 81: DEF-lid.B.R.002
+  PARENT: 82
+JOINT 82: MCH-lid.B.R.002
+  PARENT: 93
+JOINT 83: DEF-lid.B.R.003
+  PARENT: 84
+JOINT 84: MCH-lid.B.R.003
+  PARENT: 93
+JOINT 85: DEF-lid.T.R
+  PARENT: 86
+JOINT 86: MCH-lid.T.R
+  PARENT: 93
+JOINT 87: DEF-lid.T.R.001
+  PARENT: 88
+JOINT 88: MCH-lid.T.R.001
+  PARENT: 93
+JOINT 89: DEF-lid.T.R.002
+  PARENT: 90
+JOINT 90: MCH-lid.T.R.002
+  PARENT: 93
+JOINT 91: DEF-lid.T.R.003
+  PARENT: 92
+JOINT 92: MCH-lid.T.R.003
+  PARENT: 93
+JOINT 93: master_eye.R
+  PARENT: 206
+JOINT 94: DEF-chin
+  PARENT: 97
+JOINT 95: DEF-chin.001
+  PARENT: 96
+JOINT 96: chin.001
+  PARENT: 97
+JOINT 97: chin
+  PARENT: 120
+JOINT 98: DEF-chin.L
+  PARENT: 99
+JOINT 99: chin.L
+  PARENT: 120
+JOINT 100: DEF-chin.R
+  PARENT: 101
+JOINT 101: chin.R
+  PARENT: 120
+JOINT 102: DEF-jaw
+  PARENT: 103
+JOINT 103: jaw
+  PARENT: 120
+JOINT 104: DEF-jaw.L.001
+  PARENT: 105
+JOINT 105: jaw.L.001
+  PARENT: 120
+JOINT 106: DEF-jaw.R.001
+  PARENT: 107
+JOINT 107: jaw.R.001
+  PARENT: 120
+JOINT 108: DEF-tongue.001
+  PARENT: 109
+JOINT 109: tongue.001
+  PARENT: 110
+JOINT 110: MCH-tongue.001
+  PARENT: 120
+JOINT 111: DEF-tongue.002
+  PARENT: 112
+JOINT 112: tongue.002
+  PARENT: 113
+JOINT 113: MCH-tongue.002
+  PARENT: 120
+JOINT 114: DEF-tongue
+  PARENT: 115
+JOINT 115: tongue
+  PARENT: 116
+JOINT 116: tongue_master
+  PARENT: 120
+JOINT 117: tongue.003
+  PARENT: 120
+JOINT 118: DEF-teeth.B
+  PARENT: 119
+JOINT 119: teeth.B
+  PARENT: 120
+JOINT 120: jaw_master
+  PARENT: 206
+JOINT 121: DEF-cheek.T.L
+  PARENT: 123
+JOINT 122: DEF-brow.T.L
+  PARENT: 123
+JOINT 123: brow.T.L
+  PARENT: 206
+JOINT 124: DEF-brow.T.L.001
+  PARENT: 125
+JOINT 125: brow.T.L.001
+  PARENT: 206
+JOINT 126: DEF-brow.T.L.002
+  PARENT: 127
+JOINT 127: brow.T.L.002
+  PARENT: 206
+JOINT 128: DEF-brow.T.L.003
+  PARENT: 129
+JOINT 129: brow.T.L.003
+  PARENT: 206
+JOINT 130: DEF-cheek.T.R
+  PARENT: 132
+JOINT 131: DEF-brow.T.R
+  PARENT: 132
+JOINT 132: brow.T.R
+  PARENT: 206
+JOINT 133: DEF-brow.T.R.001
+  PARENT: 134
+JOINT 134: brow.T.R.001
+  PARENT: 206
+JOINT 135: DEF-brow.T.R.002
+  PARENT: 136
+JOINT 136: brow.T.R.002
+  PARENT: 206
+JOINT 137: DEF-brow.T.R.003
+  PARENT: 138
+JOINT 138: brow.T.R.003
+  PARENT: 206
+JOINT 139: DEF-jaw.L
+  PARENT: 140
+JOINT 140: jaw.L
+  PARENT: 206
+JOINT 141: DEF-jaw.R
+  PARENT: 142
+JOINT 142: jaw.R
+  PARENT: 206
+JOINT 143: DEF-nose
+  PARENT: 144
+JOINT 144: nose
+  PARENT: 206
+JOINT 145: DEF-nose.L
+  PARENT: 146
+JOINT 146: nose.L
+  PARENT: 206
+JOINT 147: DEF-nose.R
+  PARENT: 148
+JOINT 148: nose.R
+  PARENT: 206
+JOINT 149: MCH-mouth_lock
+  PARENT: 206
+JOINT 150: DEF-lip.B.L
+  PARENT: 153
+JOINT 151: DEF-lip.B.R
+  PARENT: 153
+JOINT 152: chin.002
+  PARENT: 153
+JOINT 153: lip.B
+  PARENT: 154
+JOINT 154: MCH-jaw_master
+  PARENT: 206
+JOINT 155: DEF-lip.B.L.001
+  PARENT: 156
+JOINT 156: lip.B.L.001
+  PARENT: 159
+JOINT 157: DEF-lip.B.R.001
+  PARENT: 158
+JOINT 158: lip.B.R.001
+  PARENT: 159
+JOINT 159: MCH-jaw_master.001
+  PARENT: 206
+JOINT 160: DEF-cheek.B.L.001
+  PARENT: 161
+JOINT 161: cheek.B.L.001
+  PARENT: 168
+JOINT 162: DEF-cheek.B.R.001
+  PARENT: 163
+JOINT 163: cheek.B.R.001
+  PARENT: 168
+JOINT 164: DEF-cheek.B.L
+  PARENT: 165
+JOINT 165: lips.L
+  PARENT: 168
+JOINT 166: DEF-cheek.B.R
+  PARENT: 167
+JOINT 167: lips.R
+  PARENT: 168
+JOINT 168: MCH-jaw_master.002
+  PARENT: 206
+JOINT 169: DEF-lip.T.L.001
+  PARENT: 170
+JOINT 170: lip.T.L.001
+  PARENT: 177
+JOINT 171: DEF-lip.T.R.001
+  PARENT: 172
+JOINT 172: lip.T.R.001
+  PARENT: 177
+JOINT 173: DEF-lip.T.L
+  PARENT: 176
+JOINT 174: DEF-lip.T.R
+  PARENT: 176
+JOINT 175: nose.005
+  PARENT: 176
+JOINT 176: lip.T
+  PARENT: 177
+JOINT 177: MCH-jaw_master.003
+  PARENT: 206
+JOINT 178: DEF-nose.002
+  PARENT: 181
+JOINT 179: DEF-nose.003
+  PARENT: 180
+JOINT 180: nose.003
+  PARENT: 181
+JOINT 181: nose.002
+  PARENT: 190
+JOINT 182: DEF-nose.001
+  PARENT: 183
+JOINT 183: nose.001
+  PARENT: 190
+JOINT 184: DEF-nose.004
+  PARENT: 185
+JOINT 185: nose.004
+  PARENT: 190
+JOINT 186: DEF-nose.L.001
+  PARENT: 187
+JOINT 187: nose.L.001
+  PARENT: 190
+JOINT 188: DEF-nose.R.001
+  PARENT: 189
+JOINT 189: nose.R.001
+  PARENT: 190
+JOINT 190: nose_master
+  PARENT: 195
+JOINT 191: DEF-cheek.T.L.001
+  PARENT: 192
+JOINT 192: cheek.T.L.001
+  PARENT: 195
+JOINT 193: DEF-cheek.T.R.001
+  PARENT: 194
+JOINT 194: cheek.T.R.001
+  PARENT: 195
+JOINT 195: MCH-jaw_master.004
+  PARENT: 206
+JOINT 196: DEF_forhead_02.L
+  PARENT: 197
+JOINT 197: DEF_forhead_01.L
+  PARENT: 206
+JOINT 198: DEF_forhead_03.L
+  PARENT: 206
+JOINT 199: DEF_forhead_04.L
+  PARENT: 206
+JOINT 200: DEF_forhead_01.R
+  PARENT: 206
+JOINT 201: DEF_forhead_02.R
+  PARENT: 206
+JOINT 202: DEF_forhead_03.R
+  PARENT: 206
+JOINT 203: DEF_forhead_04.R
+  PARENT: 206
+JOINT 204: DEF-teeth.T
+  PARENT: 205
+JOINT 205: teeth.T
+  PARENT: 206
+JOINT 206: ORG-face
+  PARENT: 207
+JOINT 207: head.x
+  PARENT: 208
+JOINT 208: neck.x
+  PARENT: 251
+JOINT 209: c_thumb3.r
+  PARENT: 210
+JOINT 210: c_thumb2.r
+  PARENT: 211
+JOINT 211: c_thumb1.r
+  PARENT: 224
+JOINT 212: c_pinky3.r
+  PARENT: 213
+JOINT 213: c_pinky2.r
+  PARENT: 214
+JOINT 214: c_pinky1.r
+  PARENT: 224
+JOINT 215: c_ring3.r
+  PARENT: 216
+JOINT 216: c_ring2.r
+  PARENT: 217
+JOINT 217: c_ring1.r
+  PARENT: 224
+JOINT 218: c_middle3.r
+  PARENT: 219
+JOINT 219: c_middle2.r
+  PARENT: 220
+JOINT 220: c_middle1.r
+  PARENT: 224
+JOINT 221: c_index3.r
+  PARENT: 222
+JOINT 222: c_index2.r
+  PARENT: 223
+JOINT 223: c_index1.r
+  PARENT: 224
+JOINT 224: hand.r
+  PARENT: 226
+JOINT 225: forearm_twist.r
+  PARENT: 226
+JOINT 226: forearm_stretch.r
+  PARENT: 228
+JOINT 227: arm_twist.r
+  PARENT: 228
+JOINT 228: arm_stretch.r
+  PARENT: 229
+JOINT 229: shoulder.r
+  PARENT: 251
+JOINT 230: c_thumb3.l
+  PARENT: 231
+JOINT 231: c_thumb2.l
+  PARENT: 232
+JOINT 232: c_thumb1.l
+  PARENT: 245
+JOINT 233: c_pinky3.l
+  PARENT: 234
+JOINT 234: c_pinky2.l
+  PARENT: 235
+JOINT 235: c_pinky1.l
+  PARENT: 245
+JOINT 236: c_ring3.l
+  PARENT: 237
+JOINT 237: c_ring2.l
+  PARENT: 238
+JOINT 238: c_ring1.l
+  PARENT: 245
+JOINT 239: c_middle3.l
+  PARENT: 240
+JOINT 240: c_middle2.l
+  PARENT: 241
+JOINT 241: c_middle1.l
+  PARENT: 245
+JOINT 242: c_index3.l
+  PARENT: 243
+JOINT 243: c_index2.l
+  PARENT: 244
+JOINT 244: c_index1.l
+  PARENT: 245
+JOINT 245: hand.l
+  PARENT: 247
+JOINT 246: forearm_twist.l
+  PARENT: 247
+JOINT 247: forearm_stretch.l
+  PARENT: 249
+JOINT 248: arm_twist.l
+  PARENT: 249
+JOINT 249: arm_stretch.l
+  PARENT: 250
+JOINT 250: shoulder.l
+  PARENT: 251
+JOINT 251: spine_03.x
+  PARENT: 252
+JOINT 252: spine_02.x
+  PARENT: 253
+JOINT 253: spine_01.x
+  PARENT: 254
+JOINT 254: root.x
+  PARENT: 270
+JOINT 255: eye.L
+  PARENT: 257
+JOINT 256: eye.R
+  PARENT: 257
+JOINT 257: eyes
+  PARENT: 258
+JOINT 258: MCH-eyes_parent
+  PARENT: 270
+
+TOTAL NODES: 271
+TOTAL SKINS: 1
+
+===== Idle.fbx =====
+SIZE: 935040 bytes
+FORMAT: BINARY/OTHER
+SKELETON / ANIMATION STRINGS:
+  MotionOnlyScene; Retargeted Clip; Motion Sequence; 1 motions; Skeleton mixamorig:Hipsf
+  AnimationStack
+  AnimationCurveNode
+  AnimationCurve
+  mixamorig:Hips
+  mixamorig:Spine
+  mixamorig:Spine1
+  mixamorig:Spine2
+  mixamorig:Neck
+  mixamorig:Head
+  mixamorig:HeadTop_End
+  mixamorig:RightShoulder
+  mixamorig:RightArm
+  mixamorig:RightForeArm
+  mixamorig:RightHand
+  mixamorig:RightHandThumb1
+  mixamorig:RightHandThumb2
+  mixamorig:RightHandThumb3
+  mixamorig:RightHandThumb4
+  mixamorig:RightHandIndex1
+  mixamorig:RightHandIndex2
+  mixamorig:RightHandIndex3
+  mixamorig:RightHandIndex4
+  mixamorig:RightHandMiddle1
+  mixamorig:RightHandMiddle2
+  mixamorig:RightHandMiddle3
+  mixamorig:RightHandMiddle4
+  mixamorig:RightHandRing1
+  mixamorig:RightHandRing2
+  mixamorig:RightHandRing3
+  mixamorig:RightHandRing4
+  mixamorig:RightHandPinky1
+  mixamorig:RightHandPinky2
+  mixamorig:RightHandPinky3
+  mixamorig:RightHandPinky4
+  mixamorig:LeftShoulder
+  mixamorig:LeftArm
+  mixamorig:LeftForeArm
+  mixamorig:LeftHand
+  mixamorig:LeftHandThumb1
+  mixamorig:LeftHandThumb2
+  mixamorig:LeftHandThumb3
+  mixamorig:LeftHandThumb4
+  mixamorig:LeftHandIndex1
+  mixamorig:LeftHandIndex2
+  mixamorig:LeftHandIndex3
+  mixamorig:LeftHandIndex4
+  mixamorig:LeftHandMiddle1
+  mixamorig:LeftHandMiddle2
+  mixamorig:LeftHandMiddle3
+  mixamorig:LeftHandMiddle4
+  mixamorig:LeftHandRing1
+  mixamorig:LeftHandRing2
+  mixamorig:LeftHandRing3
+  mixamorig:LeftHandRing4
+  mixamorig:LeftHandPinky1
+  mixamorig:LeftHandPinky2
+  mixamorig:LeftHandPinky3
+  mixamorig:LeftHandPinky4
+  mixamorig:RightUpLeg
+  mixamorig:RightLeg
+  mixamorig:RightFoot
+  mixamorig:RightToeBase
+  mixamorig:RightToe_End
+  mixamorig:LeftUpLeg
+  mixamorig:LeftLeg
+  mixamorig:LeftFoot
+  mixamorig:LeftToeBase
+  mixamorig:LeftToe_End
+  AnimationStackL
+  AnimationCurveL
+  AnimationCurveL`[LA
+  AnimationCurveL0
+  AnimationCurveLPbRA
+  AnimationCurveL0mRA
+  AnimationCurveL@"SA
+  AnimationCurveL`
+  AnimationCurveLP
+  AnimationCurveL`XVA
+  AnimationCurveL@cVA
+  AnimationCurveLP!WA
+  AnimationCurveL0,WA
+  AnimationCurveL@
+  AnimationCurveLpKZA
+  AnimationCurveLPVZA
+  AnimationCurveL m]A
+  AnimationCurveLpL^A
+  AnimationCurveLpiaA
+  AnimationCurveLPtaA
+  AnimationCurveL`=bA
+  AnimationCurveLp
+  AnimationCurveLPYeA
+  AnimationCurveL@"fA
+  AnimationCurveLp_iA
+  AnimationCurveLp*jA
+  AnimationCurveL`VmA
+  AnimationCurveLp!nA
+  AnimationCurveL -nA
+  AnimationCurveL 
+  AnimationCurveLpTqA
+  AnimationCurveLP_qA
+  AnimationCurveL`*rA
+  AnimationCurveL@qtA
+  AnimationCurveL {xA
+  AnimationCurveL ~yA
+  AnimationCurveLP|yA
+  AnimationCurveLpz{A
+  AnimationCurveL@&RA
+  AnimationCurveLpZXA
+  AnimationCurveL0AaA
+  AnimationCurveL`@[A
+  AnimationCurveL0D
+  AnimationCurveL`2]A
+  AnimationCurveLp\uA
+  AnimationCurveL B`A
+  AnimationCurveL0OzA
+  AnimationCurveL0E
+  AnimationCurveL08RA
+  AnimationCurveL`;RA
+  AnimationCurveLP[
+  AnimationCurveL`f^A
+  AnimationCurveL@>kA
+  AnimationCurveL l
+  AnimationCurveL@W
+  AnimationCurveLPC
+  AnimationCurveNodeL@^MA
+  AnimationCurveNodeL
+  AnimationCurveNodeLP
+  AnimationCurveNodeL0
+  AnimationCurveNodeL`
+  AnimationCurveNodeLptUA
+  AnimationCurveNodeLp
+  AnimationCurveNodeL0+^A
+  AnimationCurveNodeL 
+  AnimationCurveNodeL0SaA
+  AnimationCurveNodeL0rpA
+  AnimationCurveNodeL01uA
+  AnimationCurveNodeL@
+  AnimationCurveNodeL }
+  AnimationCurveNodeL@B
+  AnimationCurveNodeLpv
+  AnimationCurveNodeLp1
+
+===== Jumping.fbx =====
+SIZE: 431408 bytes
+FORMAT: BINARY/OTHER
+SKELETON / ANIMATION STRINGS:
+  MotionOnlyScene; Retargeted Clip; Motion Sequence; 1 motions; Skeleton mixamorig:Hipsf
+  AnimationStack
+  AnimationCurveNode
+  AnimationCurve
+  mixamorig:Hips
+  mixamorig:Spine
+  mixamorig:Spine1
+  mixamorig:Spine2
+  mixamorig:Neck
+  mixamorig:Head
+  mixamorig:HeadTop_End
+  mixamorig:RightShoulder
+  mixamorig:RightArm
+  mixamorig:RightForeArm
+  mixamorig:RightHand
+  mixamorig:RightHandThumb1
+  mixamorig:RightHandThumb2
+  mixamorig:RightHandThumb3
+  mixamorig:RightHandThumb4
+  mixamorig:RightHandIndex1
+  mixamorig:RightHandIndex2
+  mixamorig:RightHandIndex3
+  mixamorig:RightHandIndex4
+  mixamorig:RightHandMiddle1
+  mixamorig:RightHandMiddle2
+  mixamorig:RightHandMiddle3
+  mixamorig:RightHandMiddle4
+  mixamorig:RightHandRing1
+  mixamorig:RightHandRing2
+  mixamorig:RightHandRing3
+  mixamorig:RightHandRing4
+  mixamorig:RightHandPinky1
+  mixamorig:RightHandPinky2
+  mixamorig:RightHandPinky3
+  mixamorig:RightHandPinky4
+  mixamorig:LeftShoulder
+  mixamorig:LeftArm
+  mixamorig:LeftForeArm
+  mixamorig:LeftHand
+  mixamorig:LeftHandThumb1
+  mixamorig:LeftHandThumb2
+  mixamorig:LeftHandThumb3
+  mixamorig:LeftHandThumb4
+  mixamorig:LeftHandIndex1
+  mixamorig:LeftHandIndex2
+  mixamorig:LeftHandIndex3
+  mixamorig:LeftHandIndex4
+  mixamorig:LeftHandMiddle1
+  mixamorig:LeftHandMiddle2
+  mixamorig:LeftHandMiddle3
+  mixamorig:LeftHandMiddle4
+  mixamorig:LeftHandRing1
+  mixamorig:LeftHandRing2
+  mixamorig:LeftHandRing3
+  mixamorig:LeftHandRing4
+  mixamorig:LeftHandPinky1
+  mixamorig:LeftHandPinky2
+  mixamorig:LeftHandPinky3
+  mixamorig:LeftHandPinky4
+  mixamorig:RightUpLeg
+  mixamorig:RightLeg
+  mixamorig:RightFoot
+  mixamorig:RightToeBase
+  mixamorig:RightToe_End
+  mixamorig:LeftUpLeg
+  mixamorig:LeftLeg
+  mixamorig:LeftFoot
+  mixamorig:LeftToeBase
+  mixamorig:LeftToe_End
+  AnimationStackL0
+  AnimationCurveL
+  AnimationCurveL Pb3
+  AnimationCurveL 
+  AnimationCurveL Qa3
+  AnimationCurveLP
+  AnimationCurveL`
+  AnimationCurveL0Qd3
+  AnimationCurveLP=e3
+  AnimationCurveL0He3
+  AnimationCurveL0
+  AnimationCurveL0_f3
+  AnimationCurveLp
+  AnimationCurveL@Dg3
+  AnimationCurveL@
+  AnimationCurveL00h3
+  AnimationCurveL`Yi3
+  AnimationCurveL@di3
+  AnimationCurveL Dj3
+  AnimationCurveL )k3
+  AnimationCurveLpYl3
+  AnimationCurveLpKm3
+  AnimationCurveLPVm3
+  AnimationCurveLp,n3
+  AnimationCurveLP7n3
+  AnimationCurveLPwn3
+  AnimationCurveLPJo3
+  AnimationCurveL`xp3
+  AnimationCurveL0;r3
+  AnimationCurveLp r3
+  AnimationCurveL jr3
+  AnimationCurveL0xr3
+  AnimationCurveL [e3
+  AnimationCurveL0:u3
+  AnimationCurveLpBu3
+  AnimationCurveL0vu3
+  AnimationCurveL@kg3
+  AnimationCurveLPBv3
+  AnimationCurveLp.w3
+  AnimationCurveL`#x3
+  AnimationCurveL@;z3
+  AnimationCurveL0Hn3
+  AnimationCurveL`sz3
+  AnimationCurveLP6u3
+  AnimationCurveLP4{3
+  AnimationCurveNodeL0ca3
+  AnimationCurveNodeL0Lb3
+  AnimationCurveNodeL`
+  AnimationCurveNodeL
+  AnimationCurveNodeL0ha3
+  AnimationCurveNodeL _c3
+  AnimationCurveNodeLp
+  AnimationCurveNodeLPTf3
+  AnimationCurveNodeL 
+  AnimationCurveNodeL`9g3
+  AnimationCurveNodeL0
+  AnimationCurveNodeL@
+  AnimationCurveNodeL@an3
+  AnimationCurveNodeLp,
+  AnimationCurveNodeL`&
+
+===== Running.fbx =====
+SIZE: 385520 bytes
+FORMAT: BINARY/OTHER
+SKELETON / ANIMATION STRINGS:
+  MotionOnlyScene; Retargeted Clip; Motion Sequence; 1 motions; Skeleton mixamorig:Hipsf
+  AnimationStack
+  AnimationCurveNode
+  AnimationCurve
+  mixamorig:Hips
+  mixamorig:Spine
+  mixamorig:Spine1
+  mixamorig:Spine2
+  mixamorig:Neck
+  mixamorig:Head
+  mixamorig:HeadTop_End
+  mixamorig:RightShoulder
+  mixamorig:RightArm
+  mixamorig:RightForeArm
+  mixamorig:RightHand
+  mixamorig:RightHandThumb1
+  mixamorig:RightHandThumb2
+  mixamorig:RightHandThumb3
+  mixamorig:RightHandThumb4
+  mixamorig:RightHandIndex1
+  mixamorig:RightHandIndex2
+  mixamorig:RightHandIndex3
+  mixamorig:RightHandIndex4
+  mixamorig:RightHandMiddle1
+  mixamorig:RightHandMiddle2
+  mixamorig:RightHandMiddle3
+  mixamorig:RightHandMiddle4
+  mixamorig:RightHandRing1
+  mixamorig:RightHandRing2
+  mixamorig:RightHandRing3
+  mixamorig:RightHandRing4
+  mixamorig:RightHandPinky1
+  mixamorig:RightHandPinky2
+  mixamorig:RightHandPinky3
+  mixamorig:RightHandPinky4
+  mixamorig:LeftShoulder
+  mixamorig:LeftArm
+  mixamorig:LeftForeArm
+  mixamorig:LeftHand
+  mixamorig:LeftHandThumb1
+  mixamorig:LeftHandThumb2
+  mixamorig:LeftHandThumb3
+  mixamorig:LeftHandThumb4
+  mixamorig:LeftHandIndex1
+  mixamorig:LeftHandIndex2
+  mixamorig:LeftHandIndex3
+  mixamorig:LeftHandIndex4
+  mixamorig:LeftHandMiddle1
+  mixamorig:LeftHandMiddle2
+  mixamorig:LeftHandMiddle3
+  mixamorig:LeftHandMiddle4
+  mixamorig:LeftHandRing1
+  mixamorig:LeftHandRing2
+  mixamorig:LeftHandRing3
+  mixamorig:LeftHandRing4
+  mixamorig:LeftHandPinky1
+  mixamorig:LeftHandPinky2
+  mixamorig:LeftHandPinky3
+  mixamorig:LeftHandPinky4
+  mixamorig:RightUpLeg
+  mixamorig:RightLeg
+  mixamorig:RightFoot
+  mixamorig:RightToeBase
+  mixamorig:RightToe_End
+  mixamorig:LeftUpLeg
+  mixamorig:LeftLeg
+  mixamorig:LeftFoot
+  mixamorig:LeftToeBase
+  mixamorig:LeftToe_End
+  AnimationStackL
+  AnimationCurveL
+  AnimationCurveL q6
+  AnimationCurveL k6
+  AnimationCurveL`
+  AnimationCurveL0M6
+  AnimationCurveL`:6
+  AnimationCurveLP
+  AnimationCurveLp
+  AnimationCurveL@
+  AnimationCurveL 
+  AnimationCurveLpE8
+  AnimationCurveL Q8
+  AnimationCurveL0
+  AnimationCurveLp>9
+  AnimationCurveL`C:
+  AnimationCurveL@N:
+  AnimationCurveL v:
+  AnimationCurveL`<;
+  AnimationCurveL@G;
+  AnimationCurveL o;
+  AnimationCurveL`5<
+  AnimationCurveL@@<
+  AnimationCurveLp~<
+  AnimationCurveL@<=
+  AnimationCurveL G=
+  AnimationCurveLPJ>
+  AnimationCurveL0U>
+  AnimationCurveL0A?
+  AnimationCurveL0/@
+  AnimationCurveLp@A
+  AnimationCurveL`tA
+  AnimationCurveLp0B
+  AnimationCurveLP;B
+  AnimationCurveLPqB
+  AnimationCurveL0|B
+  AnimationCurveLP8C
+  AnimationCurveL@RC
+  AnimationCurveLP!C
+  AnimationCurveL` E
+  AnimationCurveLp~E
+  AnimationCurveLPpE
+  AnimationCurveLpcF
+  AnimationCurveL@}F
+  AnimationCurveL@-G
+  AnimationCurveLP<G
+  AnimationCurveL0^G
+  AnimationCurveL [H
+  AnimationCurveL0YH
+  AnimationCurveL@~H
+  AnimationCurveLp6I
+  AnimationCurveL@mI
+  AnimationCurveL0eI
+  AnimationCurveLP<J
+  AnimationCurveL0lJ
+  AnimationCurveNodeL`
+  AnimationCurveNodeL
+  AnimationCurveNodeL 
+  AnimationCurveNodeLP88
+  AnimationCurveNodeLp
+  AnimationCurveNodeL@
+  AnimationCurveNodeL0
+  AnimationCurveNodeL@k:
+  AnimationCurveNodeL@d;
+  AnimationCurveNodeLp\<
+  AnimationCurveNodeL %=
+  AnimationCurveNodeL d=
+  AnimationCurveNodeL0r>
+  AnimationCurveNodeLp#@
+  AnimationCurveNodeL`]A
+  AnimationCurveNodeLPZB
+  AnimationCurveNodeL`|S
+
+===== Start Walking.fbx =====
+SIZE: 597472 bytes
+FORMAT: BINARY/OTHER
+SKELETON / ANIMATION STRINGS:
+  MotionOnlyScene; Retargeted Clip; Motion Sequence; 1 motions; Skeleton mixamorig:Hipsf
+  AnimationStack
+  AnimationCurveNode
+  AnimationCurve
+  mixamorig:Hips
+  mixamorig:Spine
+  mixamorig:Spine1
+  mixamorig:Spine2
+  mixamorig:Neck
+  mixamorig:Head
+  mixamorig:HeadTop_End
+  mixamorig:RightShoulder
+  mixamorig:RightArm
+  mixamorig:RightForeArm
+  mixamorig:RightHand
+  mixamorig:RightHandThumb1
+  mixamorig:RightHandThumb2
+  mixamorig:RightHandThumb3
+  mixamorig:RightHandThumb4
+  mixamorig:RightHandIndex1
+  mixamorig:RightHandIndex2
+  mixamorig:RightHandIndex3
+  mixamorig:RightHandIndex4
+  mixamorig:RightHandMiddle1
+  mixamorig:RightHandMiddle2
+  mixamorig:RightHandMiddle3
+  mixamorig:RightHandMiddle4
+  mixamorig:RightHandRing1
+  mixamorig:RightHandRing2
+  mixamorig:RightHandRing3
+  mixamorig:RightHandRing4
+  mixamorig:RightHandPinky1
+  mixamorig:RightHandPinky2
+  mixamorig:RightHandPinky3
+  mixamorig:RightHandPinky4
+  mixamorig:LeftShoulder
+  mixamorig:LeftArm
+  mixamorig:LeftForeArm
+  mixamorig:LeftHand
+  mixamorig:LeftHandThumb1
+  mixamorig:LeftHandThumb2
+  mixamorig:LeftHandThumb3
+  mixamorig:LeftHandThumb4
+  mixamorig:LeftHandIndex1
+  mixamorig:LeftHandIndex2
+  mixamorig:LeftHandIndex3
+  mixamorig:LeftHandIndex4
+  mixamorig:LeftHandMiddle1
+  mixamorig:LeftHandMiddle2
+  mixamorig:LeftHandMiddle3
+  mixamorig:LeftHandMiddle4
+  mixamorig:LeftHandRing1
+  mixamorig:LeftHandRing2
+  mixamorig:LeftHandRing3
+  mixamorig:LeftHandRing4
+  mixamorig:LeftHandPinky1
+  mixamorig:LeftHandPinky2
+  mixamorig:LeftHandPinky3
+  mixamorig:LeftHandPinky4
+  mixamorig:RightUpLeg
+  mixamorig:RightLeg
+  mixamorig:RightFoot
+  mixamorig:RightToeBase
+  mixamorig:RightToe_End
+  mixamorig:LeftUpLeg
+  mixamorig:LeftLeg
+  mixamorig:LeftFoot
+  mixamorig:LeftToeBase
+  mixamorig:LeftToe_End
+  AnimationStackL
+  AnimationCurveL
+  AnimationCurveL@
+  AnimationCurveLP
+  AnimationCurveL 
+  AnimationCurveL v
+  AnimationCurveL`
+  AnimationCurveLPd
+  AnimationCurveL0o
+  AnimationCurveLp=
+  AnimationCurveLp
+  AnimationCurveL  
+  AnimationCurveLpt
+  AnimationCurveL0_
+  AnimationCurveL0
+  AnimationCurveLP(
+  AnimationCurveL03
+  AnimationCurveL0q
+  AnimationCurveL@A
+  AnimationCurveL L
+  AnimationCurveL0!
+  AnimationCurveL@s
+  AnimationCurveL`w
+  AnimationCurveL M
+  AnimationCurveL`.
+  AnimationCurveLp~
+  AnimationCurveL@C
+  AnimationCurveL@o
+  AnimationCurveL z
+  AnimationCurveL E
+  AnimationCurveL@f
+  AnimationCurveL B
+  AnimationCurveL0+
+  AnimationCurveL :
+  AnimationCurveL`x
+  AnimationCurveL`"
+  AnimationCurveL@N
+  AnimationCurveL`b
+  AnimationCurveL0l
+  AnimationCurveL `
+  AnimationCurveL`0
+  AnimationCurveL@p
+  AnimationCurveLp2
+  AnimationCurveL 6
+  AnimationCurveL0\
+  AnimationCurveL@T
+  AnimationCurveL`B
+  AnimationCurveNodeL
+  AnimationCurveNodeL0
+  AnimationCurveNodeL`
+  AnimationCurveNodeL0K
+  AnimationCurveNodeLP0
+  AnimationCurveNodeL ,
+  AnimationCurveNodeLP
+  AnimationCurveNodeLPf
+  AnimationCurveNodeL@
+  AnimationCurveNodeL 
+  AnimationCurveNodeL`h
+  AnimationCurveNodeL@B
+  AnimationCurveNodeL \
+  AnimationCurveNodeLp
+  AnimationCurveNodeL@X
+  AnimationCurveNodeLpV
+
+===== Walking.fbx =====
+SIZE: 423408 bytes
+FORMAT: BINARY/OTHER
+SKELETON / ANIMATION STRINGS:
+  MotionOnlyScene; Retargeted Clip; Motion Sequence; 1 motions; Skeleton mixamorig:Hipsd
+  AnimationStack
+  AnimationCurveNode
+  AnimationCurve
+  mixamorig:Hips
+  mixamorig:Spine
+  mixamorig:Spine1
+  mixamorig:Spine2
+  mixamorig:Neck
+  mixamorig:Head
+  mixamorig:HeadTop_End
+  mixamorig:RightShoulder
+  mixamorig:RightArm
+  mixamorig:RightForeArm
+  mixamorig:RightHand
+  mixamorig:RightHandThumb1
+  mixamorig:RightHandThumb2
+  mixamorig:RightHandThumb3
+  mixamorig:RightHandThumb4
+  mixamorig:RightHandIndex1
+  mixamorig:RightHandIndex2
+  mixamorig:RightHandIndex3
+  mixamorig:RightHandIndex4
+  mixamorig:RightHandMiddle1
+  mixamorig:RightHandMiddle2
+  mixamorig:RightHandMiddle3
+  mixamorig:RightHandMiddle4
+  mixamorig:RightHandRing1
+  mixamorig:RightHandRing2
+  mixamorig:RightHandRing3
+  mixamorig:RightHandRing4
+  mixamorig:RightHandPinky1
+  mixamorig:RightHandPinky2
+  mixamorig:RightHandPinky3
+  mixamorig:RightHandPinky4
+  mixamorig:LeftShoulder
+  mixamorig:LeftArm
+  mixamorig:LeftForeArm
+  mixamorig:LeftHand
+  mixamorig:LeftHandThumb1
+  mixamorig:LeftHandThumb2
+  mixamorig:LeftHandThumb3
+  mixamorig:LeftHandThumb4
+  mixamorig:LeftHandIndex1
+  mixamorig:LeftHandIndex2
+  mixamorig:LeftHandIndex3
+  mixamorig:LeftHandIndex4
+  mixamorig:LeftHandMiddle1
+  mixamorig:LeftHandMiddle2
+  mixamorig:LeftHandMiddle3
+  mixamorig:LeftHandMiddle4
+  mixamorig:LeftHandRing1
+  mixamorig:LeftHandRing2
+  mixamorig:LeftHandRing3
+  mixamorig:LeftHandRing4
+  mixamorig:LeftHandPinky1
+  mixamorig:LeftHandPinky2
+  mixamorig:LeftHandPinky3
+  mixamorig:LeftHandPinky4
+  mixamorig:RightUpLeg
+  mixamorig:RightLeg
+  mixamorig:RightFoot
+  mixamorig:RightToeBase
+  mixamorig:RightToe_End
+  mixamorig:LeftUpLeg
+  mixamorig:LeftLeg
+  mixamorig:LeftFoot
+  mixamorig:LeftToeBase
+  mixamorig:LeftToe_End
+  AnimationStackL@
+  AnimationCurveL
+  AnimationCurveL@
+  AnimationCurveL`lQ
+  AnimationCurveLPcQ
+  AnimationCurveLp"Q
+  AnimationCurveL0*S
+  AnimationCurveL0uS
+  AnimationCurveLp
+  AnimationCurveL@ZT
+  AnimationCurveLpFU
+  AnimationCurveLPQU
+  AnimationCurveL 
+  AnimationCurveL`
+  AnimationCurveL0iV
+  AnimationCurveL@tV
+  AnimationCurveL@MW
+  AnimationCurveLP
+  AnimationCurveL0
+  AnimationCurveL 7X
+  AnimationCurveLpvX
+  AnimationCurveLp"Y
+  AnimationCurveLpbY
+  AnimationCurveLPmY
+  AnimationCurveL MZ
+  AnimationCurveL kP
+  AnimationCurveLPb\
+  AnimationCurveLPR]
+  AnimationCurveL0]]
+  AnimationCurveLP3^
+  AnimationCurveL0>^
+  AnimationCurveL0~^
+  AnimationCurveL0S_
+  AnimationCurveL`J`
+  AnimationCurveL ca
+  AnimationCurveLpxa
+  AnimationCurveLPsb
+  AnimationCurveL Xc
+  AnimationCurveL@>d
+  AnimationCurveL`qd
+  AnimationCurveLpAe
+  AnimationCurveLP)e
+  AnimationCurveLpMg
+  AnimationCurveL0Yg
+  AnimationCurveL Hh
+  AnimationCurveL0;j
+  AnimationCurveL Vb
+  AnimationCurveL ij
+  AnimationCurveL`Pl
+  AnimationCurveL`~Y
+  AnimationCurveNodeL
+  AnimationCurveNodeL`
+  AnimationCurveNodeL`1Q
+  AnimationCurveNodeL0
+  AnimationCurveNodeLPzU
+  AnimationCurveNodeLP[V
+  AnimationCurveNodeL`BW
+  AnimationCurveNodeL 
+  AnimationCurveNodeL0KY
+  AnimationCurveNodeL0'[
+  AnimationCurveNodeLpW\
+  AnimationCurveNodeL@
+  AnimationCurveNodeL h^
+  AnimationCurveNodeLp
+  AnimationCurveNodeL@jq
+  AnimationCurveNodeL`pt
+  AnimationCurveNodeL [y
+  AnimationCurveNodeLP
