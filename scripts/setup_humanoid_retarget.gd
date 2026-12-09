@@ -127,7 +127,7 @@ func _run() -> void:
 			return
 		reimport_paths.append(clip_path)
 
-	print("Reimporting hero and four Mixamo clips with Godot's native Rest Fixer...")
+	print("Reimporting hero and five Mixamo clips with Godot's native Rest Fixer...")
 	EditorInterface.get_resource_filesystem().reimport_files(reimport_paths)
 
 	var library := _extract_library(target_skeleton_track_path)
