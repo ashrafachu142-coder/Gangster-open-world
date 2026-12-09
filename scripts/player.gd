@@ -9,6 +9,8 @@ extends CharacterBody3D
 @export var jump_velocity: float = 6.4
 @export var gravity: float = 18.0
 @export var turn_speed: float = 12.0
+# The imported hero faces +Z; gameplay forward is Godot -Z.
+@export var model_forward_offset: float = PI
 
 @onready var visual_root: Node3D = $HeroModel
 var _hip: Node3D
@@ -91,14 +93,8 @@ func _collect_animation_players(root: Node, output: Array[Node]) -> void:
 
 
 func _play_skeletal_animation(horiz_speed: float, is_sprinting: bool) -> bool:
-	# Prefer the separately downloaded Mixamo clips retargeted onto the existing hero.
-	var mixamo_bridge := get_node_or_null("MixamoBridge")
-	if mixamo_bridge != null and mixamo_bridge.has_method("update_movement"):
-		if mixamo_bridge.update_movement(horiz_speed, is_sprinting, not is_on_floor()):
-			_last_skeletal_state = "mixamo"
-			return true
-
-	# Keep animations embedded in the hero GLB as the next fallback.
+	# Use only clips authored for this hero. The downloaded Mixamo clips were
+	# bone-name remapped without rest-pose correction and caused reversed/unnatural gait.
 	if _skeletal_player == null or _skeletal_clips.is_empty():
 		return false
 	var state := "idle"
@@ -148,7 +144,7 @@ func exit_vehicle(exit_pos: Vector3, exit_yaw: float) -> void:
 	velocity = Vector3.ZERO
 	_facing_yaw = exit_yaw
 	if is_instance_valid(visual_root):
-		visual_root.rotation.y = _facing_yaw
+		visual_root.rotation.y = _facing_yaw + model_forward_offset
 	visible = true
 	$CollisionShape3D.disabled = false
 	GameState.set_active_vehicle(null)
