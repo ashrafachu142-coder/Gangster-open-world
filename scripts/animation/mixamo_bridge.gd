@@ -1,184 +1,189 @@
 extends Node
 class_name MixamoBridge
+## Loads the downloaded Mixamo FBX clips and redirects their humanoid bone tracks
+## onto the existing hero Skeleton3D. The player's procedural animation remains fallback.
 
 @export var hero_path: NodePath = NodePath("../HeroModel")
 
-const CLIPS = {
-    "idle": "res://assets/animations/mixamo/Idle.fbx",
-    "start_walk": "res://assets/animations/mixamo/Start Walking.fbx",
-    "walk": "res://assets/animations/mixamo/Walking.fbx",
-    "run": "res://assets/animations/mixamo/Running.fbx",
-    "jump": "res://assets/animations/mixamo/Jumping.fbx"
+const CLIPS := {
+	"idle": "res://assets/animations/mixamo/Idle.fbx",
+	"start_walk": "res://assets/animations/mixamo/Start Walking.fbx",
+	"walk": "res://assets/animations/mixamo/Walking.fbx",
+	"run": "res://assets/animations/mixamo/Running.fbx",
+	"jump": "res://assets/animations/mixamo/Jumping.fbx"
 }
 
-const BONE_MAP = {
-    "Hips": "root.x",
-    "Spine": "spine_01.x",
-    "Spine1": "spine_02.x",
-    "Spine2": "spine_03.x",
-    "Neck": "neck.x",
-    "Head": "head.x",
-    "LeftShoulder": "shoulder.l",
-    "LeftArm": "arm_stretch.l",
-    "LeftForeArm": "forearm_stretch.l",
-    "LeftHand": "hand.l",
-    "RightShoulder": "shoulder.r",
-    "RightArm": "arm_stretch.r",
-    "RightForeArm": "forearm_stretch.r",
-    "RightHand": "hand.r",
-    "LeftUpLeg": "thigh_stretch.l",
-    "LeftLeg": "leg_stretch.l",
-    "LeftFoot": "foot.l",
-    "LeftToeBase": "toes_01.l",
-    "RightUpLeg": "thigh_stretch.r",
-    "RightLeg": "leg_stretch.r",
-    "RightFoot": "foot.r",
-    "RightToeBase": "toes_01.r"
+const BONE_MAP := {
+	"Hips": "root.x",
+	"Spine": "spine_01.x",
+	"Spine1": "spine_02.x",
+	"Spine2": "spine_03.x",
+	"Neck": "neck.x",
+	"Head": "head.x",
+	"LeftShoulder": "shoulder.l",
+	"LeftArm": "arm_stretch.l",
+	"LeftForeArm": "forearm_stretch.l",
+	"LeftHand": "hand.l",
+	"RightShoulder": "shoulder.r",
+	"RightArm": "arm_stretch.r",
+	"RightForeArm": "forearm_stretch.r",
+	"RightHand": "hand.r",
+	"LeftUpLeg": "thigh_stretch.l",
+	"LeftLeg": "leg_stretch.l",
+	"LeftFoot": "foot.l",
+	"LeftToeBase": "toes_01.l",
+	"RightUpLeg": "thigh_stretch.r",
+	"RightLeg": "leg_stretch.r",
+	"RightFoot": "foot.r",
+	"RightToeBase": "toes_01.r"
 }
 
 var target_skeleton: Skeleton3D
 var animation_player: AnimationPlayer
 var loaded_clips: Dictionary = {}
 var current_clip := ""
+var _target_library: AnimationLibrary
+
 
 func _ready() -> void:
-    var hero = get_node_or_null(hero_path)
-    if hero == null:
-        push_error("MixamoBridge: HeroModel not found at " + str(hero_path))
-        return
+	var hero := get_node_or_null(hero_path)
+	if hero == null:
+		push_error("MixamoBridge: HeroModel not found at " + str(hero_path))
+		return
+	target_skeleton = _find_skeleton(hero)
+	if target_skeleton == null:
+		push_error("MixamoBridge: no Skeleton3D found under HeroModel")
+		return
 
-    target_skeleton = _find_skeleton(hero)
-    if target_skeleton == null:
-        push_error("MixamoBridge: hero Skeleton3D not found")
-        return
+	animation_player = AnimationPlayer.new()
+	animation_player.name = "RetargetedMixamoPlayer"
+	animation_player.root_node = NodePath("..")
+	add_child(animation_player)
+	_target_library = AnimationLibrary.new()
+	animation_player.add_animation_library("", _target_library)
+	_load_clips()
 
-    animation_player = AnimationPlayer.new()
-    animation_player.name = "MixamoAnimationPlayer"
-    add_child(animation_player)
-
-    _load_clips()
 
 func _find_skeleton(node: Node) -> Skeleton3D:
-    if node is Skeleton3D:
-        return node
-    for child in node.get_children():
-        var found = _find_skeleton(child)
-        if found != null:
-            return found
-    return null
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
 
-func _find_animation_player(node: Node) -> AnimationPlayer:
-    if node is AnimationPlayer:
-        return node
-    for child in node.get_children():
-        var found = _find_animation_player(child)
-        if found != null:
-            return found
-    return null
+
+func _find_animation_players(node: Node, output: Array[AnimationPlayer]) -> void:
+	if node is AnimationPlayer:
+		output.append(node as AnimationPlayer)
+	for child in node.get_children():
+		_find_animation_players(child, output)
+
 
 func _load_clips() -> void:
-    for clip_name in CLIPS:
-        var packed = load(CLIPS[clip_name]) as PackedScene
-        if packed == null:
-            push_warning("MixamoBridge: cannot load " + CLIPS[clip_name])
-            continue
+	for clip_key in CLIPS:
+		var packed := load(CLIPS[clip_key]) as PackedScene
+		if packed == null:
+			push_warning("MixamoBridge: FBX did not import as a PackedScene: " + CLIPS[clip_key])
+			continue
 
-        var instance = packed.instantiate()
-        add_child(instance)
+		var source_root := packed.instantiate()
+		add_child(source_root)
+		var players: Array[AnimationPlayer] = []
+		_find_animation_players(source_root, players)
+		var added_for_clip := false
 
-        var source_player = _find_animation_player(instance)
-        if source_player == null:
-            push_warning("No AnimationPlayer found in " + clip_name)
-            instance.queue_free()
-            continue
+		for source_player in players:
+			for library_name in source_player.get_animation_library_list():
+				var source_library := source_player.get_animation_library(library_name)
+				if source_library == null:
+					continue
+				for animation_name in source_library.get_animation_list():
+					var source_animation := source_library.get_animation(animation_name)
+					var converted := _retarget_animation(source_animation)
+					if converted == null:
+						continue
+					var final_name := String(clip_key)
+					if _target_library.has_animation(final_name):
+						final_name += "_" + String(animation_name)
+					_target_library.add_animation(final_name, converted)
+					loaded_clips[String(clip_key)] = final_name
+					added_for_clip = true
+					break
+				if added_for_clip:
+					break
+			if added_for_clip:
+				break
 
-        var source_library = source_player.get_animation_library("")
-        if source_library == null:
-            push_warning("No default animation library in " + clip_name)
-            instance.queue_free()
-            continue
+		source_root.queue_free()
+		if not added_for_clip:
+			push_warning("MixamoBridge: no usable bone animation found in " + String(clip_key))
 
-        for anim_name in source_library.get_animation_list():
-            var original = source_library.get_animation(anim_name)
-            var converted = _retarget_tracks(original)
+	print("MixamoBridge loaded clips: ", loaded_clips.keys())
 
-            if converted == null:
-                continue
 
-            var final_name = clip_name
-            if animation_player.has_animation(final_name):
-                final_name += "_" + str(anim_name)
+func _retarget_animation(source: Animation) -> Animation:
+	var converted := source.duplicate(true) as Animation
+	var target_path := get_path_to(target_skeleton)
+	var converted_tracks := 0
 
-            animation_player.add_animation_library("", _get_library())
-            _get_library().add_animation(final_name, converted)
-            loaded_clips[clip_name] = final_name
+	for track_index in range(converted.get_track_count()):
+		var original_path: NodePath = converted.track_get_path(track_index)
+		var original_text := String(original_path)
+		var matched_source := ""
 
-        instance.queue_free()
+		for source_bone in BONE_MAP:
+			var lower_path := original_text.to_lower()
+			var lower_bone := String(source_bone).to_lower()
+			if lower_path.ends_with(":mixamorig_" + lower_bone) \
+			or lower_path.ends_with(":mixamorig:" + lower_bone) \
+			or lower_path.ends_with(":" + lower_bone):
+				matched_source = String(source_bone)
+				break
 
-    print("Mixamo clips available: ", loaded_clips.keys())
+		if matched_source.is_empty():
+			continue
 
-func _get_library() -> AnimationLibrary:
-    var lib = animation_player.get_animation_library("")
-    if lib == null:
-        lib = AnimationLibrary.new()
-        animation_player.add_animation_library("", lib)
-    return lib
+		var target_bone := String(BONE_MAP[matched_source])
+		if target_skeleton.find_bone(target_bone) < 0:
+			continue
 
-func _retarget_tracks(source: Animation) -> Animation:
-    var result = source.duplicate(true) as Animation
-    var target_path = get_path_to(target_skeleton)
+		# AnimationPlayer's root is this bridge node; preserve the bone track
+		# type and animation keys, changing only its Skeleton3D:Bone target.
+		converted.track_set_path(track_index, NodePath(String(target_path) + ":" + target_bone))
+		converted_tracks += 1
 
-    var converted_count := 0
+	if converted_tracks == 0:
+		return null
+	print("MixamoBridge: retargeted ", converted_tracks, " tracks")
+	return converted
 
-    for i in range(result.get_track_count()):
-        var path_text = str(result.track_get_path(i))
-        var bone_name := ""
 
-        # Identify the source Mixamo bone in the track path.
-        for source_name in BONE_MAP:
-            if path_text.ends_with(":" + source_name) \
-            or path_text.ends_with(":mixamorig:" + source_name):
-                bone_name = source_name
-                break
+func play_clip(clip_key: String) -> bool:
+	if animation_player == null or not loaded_clips.has(clip_key):
+		return false
+	var animation_name := String(loaded_clips[clip_key])
+	if current_clip != clip_key or not animation_player.is_playing():
+		animation_player.play(animation_name, 0.16)
+		current_clip = clip_key
+	return true
 
-        if bone_name == "":
-            continue
 
-        var target_bone = BONE_MAP[bone_name]
-        var bone_index = target_skeleton.find_bone(target_bone)
-
-        if bone_index < 0:
-            continue
-
-        result.track_set_path(
-            i,
-            NodePath(str(target_path) + ":" + target_bone)
-        )
-        converted_count += 1
-
-    if converted_count == 0:
-        push_warning("Clip had no recognized retargetable bone tracks")
-        return null
-
-    print("Retargeted tracks: ", converted_count)
-    return result
-
-func play_clip(clip_name: String) -> bool:
-    if not loaded_clips.has(clip_name):
-        push_warning("Clip unavailable: " + clip_name)
-        return false
-
-    var anim = loaded_clips[clip_name]
-    animation_player.play(anim)
-    current_clip = clip_name
-    return true
-
-func update_movement(speed: float, sprinting: bool, jumping: bool) -> void:
-    if jumping:
-        play_clip("jump")
-    elif speed < 0.15:
-        play_clip("idle")
-    elif sprinting:
-        play_clip("run")
-    else:
-        play_clip("walk")
+func update_movement(speed: float, sprinting: bool, jumping: bool) -> bool:
+	var desired := "idle"
+	if jumping and loaded_clips.has("jump"):
+		desired = "jump"
+	elif speed > 0.35:
+		desired = "run" if sprinting and loaded_clips.has("run") else "walk"
+	if not loaded_clips.has(desired):
+		return false
+	if not play_clip(desired):
+		return false
+	if desired == "walk":
+		animation_player.speed_scale = clampf(speed / 4.8, 0.75, 1.4)
+	elif desired == "run":
+		animation_player.speed_scale = clampf(speed / 8.6, 0.85, 1.3)
+	else:
+		animation_player.speed_scale = 1.0
+	return true
