@@ -136,9 +136,8 @@ func _retarget_animation(source: Animation) -> Animation:
 		for source_bone in BONE_MAP:
 			var lower_path := original_text.to_lower()
 			var lower_bone := String(source_bone).to_lower()
-			if lower_path.ends_with(":mixamorig_" + lower_bone) \
-			or lower_path.ends_with(":mixamorig:" + lower_bone) \
-			or lower_path.ends_with(":" + lower_bone):
+			var is_bone_track := lower_path.ends_with(":mixamorig_" + lower_bone) or lower_path.ends_with(":mixamorig:" + lower_bone) or lower_path.ends_with(":" + lower_bone)
+			if is_bone_track:
 				matched_source = String(source_bone)
 				break
 
