@@ -9,8 +9,8 @@ extends CharacterBody3D
 @export var jump_velocity: float = 6.4
 @export var gravity: float = 18.0
 @export var turn_speed: float = 12.0
-# The imported hero faces +Z; gameplay forward is Godot -Z.
-@export var model_forward_offset: float = PI
+# Keep the imported model's authored forward axis until its skeleton orientation is verified.
+@export var model_forward_offset: float = 0.0
 
 @onready var visual_root: Node3D = $HeroModel
 var _hip: Node3D
@@ -144,7 +144,7 @@ func exit_vehicle(exit_pos: Vector3, exit_yaw: float) -> void:
 	velocity = Vector3.ZERO
 	_facing_yaw = exit_yaw
 	if is_instance_valid(visual_root):
-		visual_root.rotation.y = _facing_yaw + model_forward_offset + model_forward_offset
+		visual_root.rotation.y = _facing_yaw + model_forward_offset
 	visible = true
 	$CollisionShape3D.disabled = false
 	GameState.set_active_vehicle(null)
@@ -219,7 +219,7 @@ func _physics_process(delta: float) -> void:
 		var turn_blend := 1.0 - exp(-turn_speed * delta)
 		_facing_yaw = lerp_angle(_facing_yaw, desired_yaw, turn_blend)
 	if is_instance_valid(visual_root):
-		visual_root.rotation.y = _facing_yaw
+		visual_root.rotation.y = _facing_yaw + model_forward_offset
 
 	if not _play_skeletal_animation(horiz_speed, is_sprinting):
 		# Stop partial imported clips before procedural posing; otherwise they fight bone poses.
