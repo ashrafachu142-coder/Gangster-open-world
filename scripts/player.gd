@@ -90,6 +90,14 @@ func _collect_animation_players(root: Node, output: Array[Node]) -> void:
 
 
 func _play_skeletal_animation(horiz_speed: float, is_sprinting: bool) -> bool:
+	# Prefer the separately downloaded Mixamo clips retargeted onto the existing hero.
+	var mixamo_bridge := get_node_or_null("MixamoBridge")
+	if mixamo_bridge != null and mixamo_bridge.has_method("update_movement"):
+		if mixamo_bridge.update_movement(horiz_speed, is_sprinting, not is_on_floor()):
+			_last_skeletal_state = "mixamo"
+			return true
+
+	# Keep animations embedded in the hero GLB as the next fallback.
 	if _skeletal_player == null or _skeletal_clips.is_empty():
 		return false
 	var state := "idle"
