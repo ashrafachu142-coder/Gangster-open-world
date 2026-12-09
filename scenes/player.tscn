@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://assets/models/candidates/realistic-man-test.glb" id="2_hero"]
-[ext_resource type="Script" path="res://scripts/animation/mixamo_bridge.gd" id="3_mixamo"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hero"]
 radius = 0.34
@@ -17,5 +16,3 @@ shape = SubResource("CapsuleShape3D_hero")
 
 [node name="HeroModel" parent="." instance=ExtResource("2_hero")]
 
-[node name="MixamoBridge" type="Node" parent="."]
-script = ExtResource("3_mixamo")
