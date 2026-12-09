@@ -144,7 +144,7 @@ func exit_vehicle(exit_pos: Vector3, exit_yaw: float) -> void:
 	velocity = Vector3.ZERO
 	_facing_yaw = exit_yaw
 	if is_instance_valid(visual_root):
-		visual_root.rotation.y = _facing_yaw + model_forward_offset
+		visual_root.rotation.y = _facing_yaw + model_forward_offset + model_forward_offset
 	visible = true
 	$CollisionShape3D.disabled = false
 	GameState.set_active_vehicle(null)
