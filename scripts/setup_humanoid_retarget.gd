@@ -1,0 +1,304 @@
+@tool
+extends EditorScript
+## One-time editor setup for Godot's native humanoid retarget importer.
+## Uses separate BoneMaps for the existing custom hero rig and Mixamo FBX source rigs.
+## Run from the Script editor: File > Run.
+
+const HERO_SOURCE := "res://assets/models/candidates/realistic-man-test.glb"
+const CLIPS := {
+	"idle": "res://assets/animations/mixamo/Idle.fbx",
+	"walk": "res://assets/animations/mixamo/Walking.fbx",
+	"run": "res://assets/animations/mixamo/Running.fbx",
+	"jump": "res://assets/animations/mixamo/Jumping.fbx"
+}
+const MAP_DIR := "res://assets/retarget/bonemaps/"
+const LIBRARY_PATH := "res://animations/player_humanoid.tres"
+const UNIQUE_SKELETON_NAME := "GeneralSkeleton"
+
+# Existing hero rig names from the project's previous bridge, matched case-insensitively.
+const HERO_BONE_ALIASES := {
+	"Hips": ["root.x", "hips", "pelvis"],
+	"Spine": ["spine_01.x", "spine"],
+	"Chest": ["spine_02.x", "spine1", "chest"],
+	"UpperChest": ["spine_03.x", "spine2", "upperchest"],
+	"Neck": ["neck.x", "neck"],
+	"Head": ["head.x", "head"],
+	"LeftShoulder": ["shoulder.l", "leftshoulder"],
+	"LeftUpperArm": ["arm_stretch.l", "leftupperarm", "leftarm"],
+	"LeftLowerArm": ["forearm_stretch.l", "leftlowerarm", "leftforearm"],
+	"LeftHand": ["hand.l", "lefthand"],
+	"RightShoulder": ["shoulder.r", "rightshoulder"],
+	"RightUpperArm": ["arm_stretch.r", "rightupperarm", "rightarm"],
+	"RightLowerArm": ["forearm_stretch.r", "rightlowerarm", "rightforearm"],
+	"RightHand": ["hand.r", "righthand"],
+	"LeftUpperLeg": ["thigh_stretch.l", "leftupperleg", "leftthigh"],
+	"LeftLowerLeg": ["leg_stretch.l", "leftlowerleg", "leftcalf"],
+	"LeftFoot": ["foot.l", "leftfoot"],
+	"LeftToes": ["toes_01.l", "lefttoes", "lefttoebase"],
+	"RightUpperLeg": ["thigh_stretch.r", "rightupperleg", "rightthigh"],
+	"RightLowerLeg": ["leg_stretch.r", "rightlowerleg", "rightcalf"],
+	"RightFoot": ["foot.r", "rightfoot"],
+	"RightToes": ["toes_01.r", "righttoes", "righttoebase"]
+}
+const MIXAMO_TO_PROFILE := {
+	"Hips": "Hips", "Spine": "Spine", "Spine1": "Chest", "Spine2": "UpperChest",
+	"Neck": "Neck", "Head": "Head",
+	"LeftShoulder": "LeftShoulder", "LeftArm": "LeftUpperArm",
+	"LeftForeArm": "LeftLowerArm", "LeftHand": "LeftHand",
+	"RightShoulder": "RightShoulder", "RightArm": "RightUpperArm",
+	"RightForeArm": "RightLowerArm", "RightHand": "RightHand",
+	"LeftUpLeg": "LeftUpperLeg", "LeftLeg": "LeftLowerLeg",
+	"LeftFoot": "LeftFoot", "LeftToeBase": "LeftToes",
+	"RightUpLeg": "RightUpperLeg", "RightLeg": "RightLowerLeg",
+	"RightFoot": "RightFoot", "RightToeBase": "RightToes"
+}
+const REQUIRED_PROFILE_BONES := [
+	"Hips", "Spine", "Chest", "Neck", "Head",
+	"LeftUpperArm", "LeftLowerArm", "RightUpperArm", "RightLowerArm",
+	"LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg"
+]
+const IMPORT_OPTIONS := {
+	"retarget/bone_renamer/rename_bones": true,
+	"retarget/bone_renamer/unique_node/make_unique": true,
+	"retarget/bone_renamer/unique_node/skeleton_name": UNIQUE_SKELETON_NAME,
+	"retarget/rest_fixer/apply_node_transforms": true,
+	"retarget/rest_fixer/normalize_position_tracks": true,
+	"retarget/rest_fixer/reset_all_bone_poses_after_import": true,
+	"retarget/rest_fixer/retarget_method": 1
+}
+
+func _run() -> void:
+	print("\n=== NALLUR SYNDICATE HUMANOID RETARGET SETUP ===")
+	var hero := _instantiate_scene(HERO_SOURCE)
+	if hero == null:
+		push_error("Retarget setup stopped: hero GLB could not be loaded.")
+		return
+	var hero_skeleton := _find_skeleton(hero)
+	if hero_skeleton == null:
+		hero.free()
+		push_error("Retarget setup stopped: no Skeleton3D found in hero GLB.")
+		return
+
+	var hero_map := _build_hero_bone_map(hero_skeleton)
+	if hero_map == null:
+		hero.free()
+		return
+	var hero_map_path := MAP_DIR + "hero_humanoid_bonemap.tres"
+	if _save_resource(hero_map, hero_map_path) != OK:
+		hero.free()
+		push_error("Could not save hero BoneMap.")
+		return
+	hero.free()
+
+	var reimport_paths := PackedStringArray()
+	if _configure_import(HERO_SOURCE, hero_map_path) != OK:
+		return
+	reimport_paths.append(HERO_SOURCE)
+
+	for clip_key in CLIPS:
+		var clip_path: String = CLIPS[clip_key]
+		var source_root := _instantiate_scene(clip_path)
+		if source_root == null:
+			push_error("Could not load Mixamo source: " + clip_path)
+			return
+		var source_skeleton := _find_skeleton(source_root)
+		if source_skeleton == null:
+			source_root.free()
+			push_error("No Skeleton3D found in animation source: " + clip_path)
+			return
+		var source_map := _build_mixamo_bone_map(source_skeleton)
+		source_root.free()
+		if source_map == null:
+			push_error("Mixamo skeleton did not map enough humanoid bones: " + clip_path)
+			return
+		var safe_key := String(clip_key)
+		var map_path := MAP_DIR + "mixamo_" + safe_key + "_bonemap.tres"
+		if _save_resource(source_map, map_path) != OK:
+			push_error("Could not save source BoneMap: " + map_path)
+			return
+		if _configure_import(clip_path, map_path) != OK:
+			return
+		reimport_paths.append(clip_path)
+
+	print("Reimporting hero and four Mixamo clips with Godot's native Rest Fixer...")
+	EditorInterface.get_resource_filesystem().reimport_files(reimport_paths)
+
+	var library := _extract_library()
+	if library == null or library.get_animation_list().size() < 4:
+		push_error("Retarget import completed, but four usable clips were not extracted. Check the Import dock errors; the existing player animation fallback remains active.")
+		return
+	if _save_resource(library, LIBRARY_PATH) != OK:
+		push_error("Could not save retargeted AnimationLibrary.")
+		return
+	print("SUCCESS: saved ", LIBRARY_PATH, " with ", library.get_animation_list().size(), " clips.")
+	print("The player scene is already wired to MixamoAnimationPlayer. Run the game and test idle, walk, run, and jump.")
+	print("NOTE: This is editor-side import processing; visually test the result on the phone before treating it as approved.")
+
+func _instantiate_scene(path: String) -> Node:
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return null
+	return packed.instantiate()
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
+
+func _build_hero_bone_map(skeleton: Skeleton3D) -> BoneMap:
+	var profile := SkeletonProfileHumanoid.new()
+	var bone_map := BoneMap.new()
+	bone_map.set_profile(profile)
+	var actual_names: Dictionary = {}
+	for i in range(skeleton.get_bone_count()):
+		var name := String(skeleton.get_bone_name(i)).to_lower().strip_edges()
+		actual_names[name] = String(skeleton.get_bone_name(i))
+	var mapped := 0
+	var missing: PackedStringArray = []
+	for profile_name in HERO_BONE_ALIASES:
+		if profile.find_bone(profile_name) < 0:
+			continue
+		var matched := ""
+		for alias in HERO_BONE_ALIASES[profile_name]:
+			if actual_names.has(alias):
+				matched = String(actual_names[alias])
+				break
+		if not matched.is_empty():
+			bone_map.set_skeleton_bone_name(profile_name, matched)
+			mapped += 1
+		elif profile_name in REQUIRED_PROFILE_BONES:
+			missing.append(profile_name)
+	print("Hero skeleton: ", skeleton.get_bone_count(), " bones; humanoid roles mapped: ", mapped)
+	if not missing.is_empty():
+		push_error("Hero rig is missing required mappings: " + ", ".join(missing) + ". No import settings were applied.")
+		return null
+	return bone_map
+
+func _build_mixamo_bone_map(skeleton: Skeleton3D) -> BoneMap:
+	var profile := SkeletonProfileHumanoid.new()
+	var bone_map := BoneMap.new()
+	bone_map.set_profile(profile)
+	var mapped := 0
+	var seen: Dictionary = {}
+	for i in range(skeleton.get_bone_count()):
+		var original := String(skeleton.get_bone_name(i))
+		var stripped := original
+		if stripped.begins_with("mixamorig:"):
+			stripped = stripped.trim_prefix("mixamorig:")
+		elif stripped.begins_with("mixamorig_"):
+			stripped = stripped.trim_prefix("mixamorig_")
+		if not MIXAMO_TO_PROFILE.has(stripped):
+			continue
+		var profile_name: String = MIXAMO_TO_PROFILE[stripped]
+		if profile.find_bone(profile_name) < 0 or seen.has(profile_name):
+			continue
+		bone_map.set_skeleton_bone_name(profile_name, original)
+		seen[profile_name] = true
+		mapped += 1
+	var missing: PackedStringArray = []
+	for profile_name in REQUIRED_PROFILE_BONES:
+		if not seen.has(profile_name):
+			missing.append(profile_name)
+	print("Mixamo source skeleton: ", skeleton.get_bone_count(), " bones; humanoid roles mapped: ", mapped)
+	if not missing.is_empty():
+		push_error("Mixamo source is missing required bones: " + ", ".join(missing))
+		return null
+	return bone_map
+
+func _configure_import(source_path: String, bone_map_path: String) -> Error:
+	var import_path := source_path + ".import"
+	if not FileAccess.file_exists(import_path):
+		push_error("Missing import settings: " + import_path)
+		return ERR_FILE_NOT_FOUND
+	var bone_map := load(bone_map_path) as BoneMap
+	if bone_map == null:
+		push_error("Could not load BoneMap: " + bone_map_path)
+		return ERR_CANT_OPEN
+	var config := ConfigFile.new()
+	var err := config.load(ProjectSettings.globalize_path(import_path))
+	if err != OK:
+		push_error("Could not read import settings: " + import_path)
+		return err
+	config.set_value("params", "retarget/bone_map", bone_map)
+	for key in IMPORT_OPTIONS:
+		config.set_value("params", key, IMPORT_OPTIONS[key])
+	err = config.save(ProjectSettings.globalize_path(import_path))
+	if err != OK:
+		push_error("Could not save import settings: " + import_path)
+	return err
+
+func _extract_library() -> AnimationLibrary:
+	var library := AnimationLibrary.new()
+	for clip_key in CLIPS:
+		var path: String = CLIPS[clip_key]
+		var instance := _instantiate_scene(path)
+		if instance == null:
+			push_error("Cannot reload imported animation: " + path)
+			return null
+		var player := _find_animation_player(instance)
+		if player == null:
+			instance.free()
+			push_error("No AnimationPlayer in imported clip: " + path)
+			return null
+		var found: Animation = null
+		for library_name in player.get_animation_library_list():
+			var source_library := player.get_animation_library(library_name)
+			if source_library == null:
+				continue
+			for animation_name in source_library.get_animation_list():
+				var candidate := source_library.get_animation(animation_name)
+				if candidate != null and candidate.get_track_count() > 0:
+					found = candidate.duplicate(true) as Animation
+					break
+			if found != null:
+				break
+		instance.free()
+		if found == null:
+			push_error("No animation tracks found in: " + path)
+			return null
+		_strip_horizontal_root_motion(found)
+		found.loop_mode = Animation.LOOP_LINEAR if clip_key in ["idle", "walk", "run"] else Animation.LOOP_NONE
+		var add_error := library.add_animation(StringName(clip_key), found)
+		if add_error != OK:
+			push_error("Could not add clip " + String(clip_key) + " to AnimationLibrary.")
+			return null
+	return library
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for child in node.get_children():
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+func _strip_horizontal_root_motion(animation: Animation) -> void:
+	for track_index in range(animation.get_track_count()):
+		if animation.track_get_type(track_index) != Animation.TYPE_POSITION_3D:
+			continue
+		var path := animation.track_get_path(track_index)
+		var bone_name := String(path.get_subname(0)).to_lower()
+		if bone_name not in ["hips", "root", "mixamorig_hips"]:
+			continue
+		var key_count := animation.track_get_key_count(track_index)
+		if key_count == 0:
+			continue
+		var first: Vector3 = animation.track_get_key_value(track_index, 0)
+		for key_index in range(key_count):
+			var value: Vector3 = animation.track_get_key_value(track_index, key_index)
+			value.x = first.x
+			value.z = first.z
+			animation.track_set_key_value(track_index, key_index, value)
+
+func _save_resource(resource: Resource, path: String) -> Error:
+	var absolute_dir := ProjectSettings.globalize_path(path.get_base_dir())
+	if not DirAccess.dir_exists_absolute(absolute_dir):
+		var dir_error := DirAccess.make_dir_recursive_absolute(absolute_dir)
+		if dir_error != OK:
+			return dir_error
+	return ResourceSaver.save(resource, path)
