@@ -81,6 +81,10 @@ func _run() -> void:
 		return
 
 	var hero_skeleton_path := _relative_node_path(hero, hero_skeleton)
+	var target_skeleton_track_path := "GeneralSkeleton"
+	var hero_skeleton_parent_path := hero_skeleton_path.get_base_dir()
+	if hero_skeleton_parent_path != "." and not hero_skeleton_parent_path.is_empty():
+		target_skeleton_track_path = hero_skeleton_parent_path + "/GeneralSkeleton"
 	var hero_map := _build_hero_bone_map(hero_skeleton)
 	if hero_map == null:
 		hero.free()
@@ -126,7 +130,7 @@ func _run() -> void:
 	print("Reimporting hero and four Mixamo clips with Godot's native Rest Fixer...")
 	EditorInterface.get_resource_filesystem().reimport_files(reimport_paths)
 
-	var library := _extract_library()
+	var library := _extract_library(target_skeleton_track_path)
 	if library == null or library.get_animation_list().size() < 5:
 		push_error("Retarget import completed, but five usable clips were not extracted. Check the Import dock errors; the existing player animation fallback remains active.")
 		return
@@ -253,7 +257,7 @@ func _configure_import(source_path: String, bone_map_path: String, skeleton_path
 		push_error("Could not save import settings: " + import_path)
 	return err
 
-func _extract_library() -> AnimationLibrary:
+func _extract_library(target_skeleton_path: String) -> AnimationLibrary:
 	var library := AnimationLibrary.new()
 	for clip_key in CLIPS:
 		var path: String = CLIPS[clip_key]
@@ -282,6 +286,7 @@ func _extract_library() -> AnimationLibrary:
 		if found == null:
 			push_error("No animation tracks found in: " + path)
 			return null
+		_rewrite_bone_track_paths(found, target_skeleton_path)
 		_strip_horizontal_root_motion(found)
 		found.loop_mode = Animation.LOOP_LINEAR if clip_key in ["idle", "walk", "run"] else Animation.LOOP_NONE
 		var add_error := library.add_animation(StringName(clip_key), found)
@@ -298,6 +303,19 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 		if found != null:
 			return found
 	return null
+
+func _rewrite_bone_track_paths(animation: Animation, target_skeleton_path: String) -> void:
+	# Imported tracks use the unique-node token %GeneralSkeleton. The player node
+	# is nested under HeroModel, so rewrite them to a normal relative node path.
+	for track_index in range(animation.get_track_count()):
+		var track_type := animation.track_get_type(track_index)
+		if track_type not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+			continue
+		var old_path := animation.track_get_path(track_index)
+		if old_path.get_subname_count() == 0:
+			continue
+		var bone_name := String(old_path.get_subname(0))
+		animation.track_set_path(track_index, NodePath(target_skeleton_path + ":" + bone_name))
 
 func _strip_horizontal_root_motion(animation: Animation) -> void:
 	for track_index in range(animation.get_track_count()):
