@@ -82,6 +82,8 @@ func _cache_skeletal_animations() -> void:
 		var key := String(clip_name).to_lower().replace("_", "").replace("-", "").replace(" ", "")
 		if key.contains("idle") and not _skeletal_clips.has("idle"):
 			_skeletal_clips["idle"] = clip_name
+		elif key.contains("startwalk") and not _skeletal_clips.has("start_walk"):
+			_skeletal_clips["start_walk"] = clip_name
 		elif (key.contains("walk") or key.contains("walking")) and not _skeletal_clips.has("walk"):
 			_skeletal_clips["walk"] = clip_name
 		elif (key.contains("sprint") or key.contains("run") or key.contains("running")) and not _skeletal_clips.has("run"):
