@@ -69,6 +69,12 @@ const IMPORT_OPTIONS := {
 }
 
 func _run() -> void:
+	# RETARGET_CI_ALREADY_COMPLETE: avoid repeating imports after all five clips are generated.
+	if FileAccess.file_exists(LIBRARY_PATH):
+		var existing_library := load(LIBRARY_PATH) as AnimationLibrary
+		if existing_library != null and existing_library.get_animation_list().size() >= CLIPS.size():
+			print("Retarget setup already complete; five or more clips are present. Skipping.")
+			return
 	print("\n=== NALLUR SYNDICATE HUMANOID RETARGET SETUP ===")
 	var hero := _instantiate_scene(HERO_SOURCE)
 	if hero == null:
