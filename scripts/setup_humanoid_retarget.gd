@@ -7,6 +7,7 @@ extends EditorScript
 const HERO_SOURCE := "res://assets/models/candidates/realistic-man-test.glb"
 const CLIPS := {
 	"idle": "res://assets/animations/mixamo/Idle.fbx",
+	"start_walk": "res://assets/animations/mixamo/Start Walking.fbx",
 	"walk": "res://assets/animations/mixamo/Walking.fbx",
 	"run": "res://assets/animations/mixamo/Running.fbx",
 	"jump": "res://assets/animations/mixamo/Jumping.fbx"
@@ -79,6 +80,7 @@ func _run() -> void:
 		push_error("Retarget setup stopped: no Skeleton3D found in hero GLB.")
 		return
 
+	var hero_skeleton_path := String(hero_skeleton.get_path())
 	var hero_map := _build_hero_bone_map(hero_skeleton)
 	if hero_map == null:
 		hero.free()
@@ -91,7 +93,7 @@ func _run() -> void:
 	hero.free()
 
 	var reimport_paths := PackedStringArray()
-	if _configure_import(HERO_SOURCE, hero_map_path) != OK:
+	if _configure_import(HERO_SOURCE, hero_map_path, hero_skeleton_path) != OK:
 		return
 	reimport_paths.append(HERO_SOURCE)
 
@@ -106,6 +108,7 @@ func _run() -> void:
 			source_root.free()
 			push_error("No Skeleton3D found in animation source: " + clip_path)
 			return
+		var source_skeleton_path := String(source_skeleton.get_path())
 		var source_map := _build_mixamo_bone_map(source_skeleton)
 		source_root.free()
 		if source_map == null:
@@ -116,7 +119,7 @@ func _run() -> void:
 		if _save_resource(source_map, map_path) != OK:
 			push_error("Could not save source BoneMap: " + map_path)
 			return
-		if _configure_import(clip_path, map_path) != OK:
+		if _configure_import(clip_path, map_path, source_skeleton_path) != OK:
 			return
 		reimport_paths.append(clip_path)
 
@@ -124,8 +127,8 @@ func _run() -> void:
 	EditorInterface.get_resource_filesystem().reimport_files(reimport_paths)
 
 	var library := _extract_library()
-	if library == null or library.get_animation_list().size() < 4:
-		push_error("Retarget import completed, but four usable clips were not extracted. Check the Import dock errors; the existing player animation fallback remains active.")
+	if library == null or library.get_animation_list().size() < 5:
+		push_error("Retarget import completed, but five usable clips were not extracted. Check the Import dock errors; the existing player animation fallback remains active.")
 		return
 	if _save_resource(library, LIBRARY_PATH) != OK:
 		push_error("Could not save retargeted AnimationLibrary.")
@@ -209,7 +212,7 @@ func _build_mixamo_bone_map(skeleton: Skeleton3D) -> BoneMap:
 		return null
 	return bone_map
 
-func _configure_import(source_path: String, bone_map_path: String) -> Error:
+func _configure_import(source_path: String, bone_map_path: String, skeleton_path: String) -> Error:
 	var import_path := source_path + ".import"
 	if not FileAccess.file_exists(import_path):
 		push_error("Missing import settings: " + import_path)
@@ -223,9 +226,18 @@ func _configure_import(source_path: String, bone_map_path: String) -> Error:
 	if err != OK:
 		push_error("Could not read import settings: " + import_path)
 		return err
-	config.set_value("params", "retarget/bone_map", bone_map)
+	# Godot 4.7 stores retarget settings per Skeleton3D under params/_subresources/nodes.
+	# Writing these as top-level params silently leaves the rig unretargeted.
+	var subresources: Dictionary = config.get_value("params", "_subresources", {})
+	var node_settings: Dictionary = subresources.get("nodes", {})
+	var import_node_key := "PATH:" + skeleton_path
+	var skeleton_options: Dictionary = node_settings.get(import_node_key, {})
+	skeleton_options["retarget/bone_map"] = bone_map_path
 	for key in IMPORT_OPTIONS:
-		config.set_value("params", key, IMPORT_OPTIONS[key])
+		skeleton_options[key] = IMPORT_OPTIONS[key]
+	node_settings[import_node_key] = skeleton_options
+	subresources["nodes"] = node_settings
+	config.set_value("params", "_subresources", subresources)
 	err = config.save(ProjectSettings.globalize_path(import_path))
 	if err != OK:
 		push_error("Could not save import settings: " + import_path)
@@ -282,6 +294,8 @@ func _strip_horizontal_root_motion(animation: Animation) -> void:
 		if animation.track_get_type(track_index) != Animation.TYPE_POSITION_3D:
 			continue
 		var path := animation.track_get_path(track_index)
+		if path.get_subname_count() == 0:
+			continue
 		var bone_name := String(path.get_subname(0)).to_lower()
 		if bone_name not in ["hips", "root", "mixamorig_hips"]:
 			continue
