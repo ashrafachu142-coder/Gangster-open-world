@@ -98,8 +98,8 @@ func _collect_animation_players(root: Node, output: Array[Node]) -> void:
 
 
 func _play_skeletal_animation(horiz_speed: float, is_sprinting: bool) -> bool:
-	# Use only clips authored for this hero. The downloaded Mixamo clips were
-	# bone-name remapped without rest-pose correction and caused reversed/unnatural gait.
+	# Prefer the native-importer retargeted clips. Procedural animation remains the
+	# safe fallback until the editor setup script has generated the library.
 	if _skeletal_player == null or _skeletal_clips.is_empty():
 		return false
 	var state := "idle"
@@ -107,6 +107,10 @@ func _play_skeletal_animation(horiz_speed: float, is_sprinting: bool) -> bool:
 		state = "jump"
 	elif horiz_speed > 0.35:
 		state = "run" if is_sprinting and _skeletal_clips.has("run") else "walk"
+		# Play the downloaded start-walking transition once when moving out of idle.
+		if state == "walk" and _skeletal_clips.has("start_walk"):
+			if _last_skeletal_state == "idle" or (_last_skeletal_state == "start_walk" and _skeletal_player.is_playing()):
+				state = "start_walk"
 	if not _skeletal_clips.has(state):
 		if state == "jump" and _skeletal_clips.has("idle"):
 			state = "idle"
