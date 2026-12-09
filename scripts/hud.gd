@@ -3,6 +3,69 @@ extends Node
 
 const MinimapScript = preload("res://scripts/minimap.gd")
 
+class TouchMoveStick extends Control:
+	var _touch_index := -1
+	var _stick := Vector2.ZERO
+	var _radius := 58.0
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		queue_redraw()
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventScreenTouch:
+			var touch := event as InputEventScreenTouch
+			if touch.pressed and _touch_index == -1:
+				_touch_index = touch.index
+				_update_stick(touch.position)
+				accept_event()
+			elif not touch.pressed and touch.index == _touch_index:
+				_touch_index = -1
+				_stick = Vector2.ZERO
+				_apply_actions()
+				queue_redraw()
+				accept_event()
+		elif event is InputEventScreenDrag:
+			var drag := event as InputEventScreenDrag
+			if drag.index == _touch_index:
+				_update_stick(drag.position)
+				accept_event()
+
+	func _update_stick(pos: Vector2) -> void:
+		var center := size * 0.5
+		var delta := pos - center
+		_stick = delta.limit_length(_radius) / _radius
+		if _stick.length() < 0.16:
+			_stick = Vector2.ZERO
+		else:
+			var strength := inverse_lerp(0.16, 1.0, _stick.length())
+			_stick = _stick.normalized() * strength
+		_apply_actions()
+		queue_redraw()
+
+	func _set_action_strength(action: String, strength: float) -> void:
+		Input.action_release(action)
+		if strength > 0.01:
+			Input.action_press(action, clampf(strength, 0.0, 1.0))
+
+	func _apply_actions() -> void:
+		_set_action_strength("move_left", maxf(-_stick.x, 0.0))
+		_set_action_strength("move_right", maxf(_stick.x, 0.0))
+		_set_action_strength("move_forward", maxf(-_stick.y, 0.0))
+		_set_action_strength("move_back", maxf(_stick.y, 0.0))
+
+	func _draw() -> void:
+		var center := size * 0.5
+		draw_circle(center, _radius + 9.0, Color(0.035, 0.055, 0.085, 0.48))
+		draw_arc(center, _radius, 0.0, TAU, 48, Color(0.62, 0.82, 0.96, 0.72), 2.0, true)
+		draw_circle(center + _stick * _radius, 25.0, Color(0.36, 0.68, 0.94, 0.86))
+		draw_arc(center + _stick * _radius, 25.0, 0.0, TAU, 32, Color(0.88, 0.96, 1.0, 0.9), 2.0, true)
+
+	func _exit_tree() -> void:
+		_stick = Vector2.ZERO
+		_apply_actions()
+
+
 var _camera_rig: Node3D
 var _audio_mgr: Node
 
@@ -60,45 +123,47 @@ func _ready() -> void:
 
 
 func _build_native_touch_controls(root: Control) -> void:
-	# Pillowfort's JavaScript gamepad only exists in web builds. Provide native
-	# Android touch buttons so exported APKs and phone-editor playtests can move.
+	# Native Android uses one analogue movement stick plus three action buttons.
+	# This avoids the old four-button D-pad's binary movement and poor diagonals.
 	if OS.get_name() != "Android":
 		return
+
+	var stick := TouchMoveStick.new()
+	stick.name = "MovementJoystick"
+	stick.anchor_left = 0.0
+	stick.anchor_right = 0.0
+	stick.anchor_top = 1.0
+	stick.anchor_bottom = 1.0
+	stick.offset_left = 18.0
+	stick.offset_right = 166.0
+	stick.offset_top = -166.0
+	stick.offset_bottom = -18.0
+	root.add_child(stick)
+
 	var controls := [
-		{"label":"◀","action":"move_left","x":18,"y":-146},
-		{"label":"▲","action":"move_forward","x":88,"y":-216},
-		{"label":"▼","action":"move_back","x":88,"y":-76},
-		{"label":"▶","action":"move_right","x":158,"y":-146},
-		{"label":"JUMP","action":"jump","x":-164,"y":-222,"right":true},
-		{"label":"RUN","action":"sprint","x":-88,"y":-146,"right":true},
-		{"label":"USE","action":"interact","x":-164,"y":-146,"right":true}
+		{"label":"JUMP","action":"jump","x":-82.0,"y":-222.0},
+		{"label":"RUN","action":"sprint","x":-82.0,"y":-146.0},
+		{"label":"USE","action":"interact","x":-82.0,"y":-70.0}
 	]
 	for item in controls:
 		var btn := Button.new()
 		btn.text = item.label
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.custom_minimum_size = Vector2(62, 62)
-		btn.modulate = Color(1, 1, 1, 0.78)
+		btn.custom_minimum_size = Vector2(66, 62)
+		btn.modulate = Color(1, 1, 1, 0.82)
+		btn.anchor_left = 1.0
+		btn.anchor_right = 1.0
 		btn.anchor_top = 1.0
 		btn.anchor_bottom = 1.0
-		if item.get("right", false):
-			btn.anchor_left = 1.0
-			btn.anchor_right = 1.0
-			btn.offset_left = float(item.x)
-			btn.offset_right = float(item.x) + 62.0
-		else:
-			btn.anchor_left = 0.0
-			btn.anchor_right = 0.0
-			btn.offset_left = float(item.x)
-			btn.offset_right = float(item.x) + 62.0
+		btn.offset_left = float(item.x)
+		btn.offset_right = float(item.x) + 66.0
 		btn.offset_top = float(item.y)
 		btn.offset_bottom = float(item.y) + 62.0
-		btn.add_theme_font_size_override("font_size", 15)
+		btn.add_theme_font_size_override("font_size", 14)
 		var action := String(item.action)
 		btn.button_down.connect(_press_native_action.bind(action))
 		btn.button_up.connect(_release_native_action.bind(action))
 		root.add_child(btn)
-
 
 func _press_native_action(action: String) -> void:
 	Input.action_press(action)
