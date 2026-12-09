@@ -3,8 +3,9 @@ extends CharacterBody3D
 
 @export var walk_speed: float = 4.8
 @export var sprint_speed: float = 8.6
-@export var accel: float = 14.0
-@export var decel: float = 16.0
+@export var accel: float = 23.0
+@export var decel: float = 29.0
+@export_range(0.1, 1.0, 0.05) var air_control: float = 0.38
 @export var jump_velocity: float = 6.4
 @export var gravity: float = 18.0
 @export var turn_speed: float = 12.0
@@ -192,9 +193,14 @@ func _physics_process(delta: float) -> void:
 
 	var is_sprinting := Input.is_action_pressed("sprint") and input_vec.length() > 0.1
 	var target_speed := sprint_speed if is_sprinting else walk_speed
-	var target_vel := move_dir * target_speed * input_vec.length()
+	var target_vel := move_dir * target_speed * minf(input_vec.length(), 1.0)
 
-	var rate := accel if input_vec.length() > 0.05 else decel
+	var input_strength := minf(input_vec.length(), 1.0)
+	var on_ground := is_on_floor()
+	var rate := accel if input_strength > 0.08 else decel
+	if not on_ground:
+		rate *= air_control
+	# Preserve analogue stick magnitude; use stronger braking when the player releases input.
 	velocity.x = move_toward(velocity.x, target_vel.x, rate * delta)
 	velocity.z = move_toward(velocity.z, target_vel.z, rate * delta)
 
@@ -214,7 +220,8 @@ func _physics_process(delta: float) -> void:
 	var horiz_speed := Vector2(velocity.x, velocity.z).length()
 	if move_dir.length() > 0.1 and horiz_speed > 0.3:
 		var desired_yaw := atan2(-move_dir.x, -move_dir.z)
-		_facing_yaw = lerp_angle(_facing_yaw, desired_yaw, clampf(turn_speed * delta, 0.0, 1.0))
+		var turn_blend := 1.0 - exp(-turn_speed * delta)
+		_facing_yaw = lerp_angle(_facing_yaw, desired_yaw, turn_blend)
 	if is_instance_valid(visual_root):
 		visual_root.rotation.y = _facing_yaw
 
