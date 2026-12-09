@@ -65,12 +65,17 @@ func _cache_skeletal_animations() -> void:
 	# Prefer real skeleton animation when present; retain the legacy node animation as fallback.
 	if not is_instance_valid(visual_root):
 		return
-	var players: Array[Node] = []
-	_collect_animation_players(visual_root, players)
-	for candidate in players:
-		if candidate is AnimationPlayer:
-			_skeletal_player = candidate as AnimationPlayer
-			break
+	# Prefer the dedicated retargeted library over any clips embedded in the GLB.
+	var preferred_player := visual_root.find_child("MixamoAnimationPlayer", true, false)
+	if preferred_player is AnimationPlayer:
+		_skeletal_player = preferred_player as AnimationPlayer
+	else:
+		var players: Array[Node] = []
+		_collect_animation_players(visual_root, players)
+		for candidate in players:
+			if candidate is AnimationPlayer:
+				_skeletal_player = candidate as AnimationPlayer
+				break
 	if _skeletal_player == null:
 		return
 	for clip_name in _skeletal_player.get_animation_list():
