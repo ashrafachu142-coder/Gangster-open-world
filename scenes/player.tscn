@@ -1,7 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://assets/models/candidates/realistic-man-test.glb" id="2_hero"]
+[ext_resource type="AnimationLibrary" path="res://animations/player_humanoid.tres" id="3_animlib"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hero"]
 radius = 0.34
@@ -15,4 +16,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0)
 shape = SubResource("CapsuleShape3D_hero")
 
 [node name="HeroModel" parent="." instance=ExtResource("2_hero")]
+
+[node name="MixamoAnimationPlayer" type="AnimationPlayer" parent="HeroModel"]
+root_node = NodePath("..")
+libraries = {&"": ExtResource("3_animlib")}
 
