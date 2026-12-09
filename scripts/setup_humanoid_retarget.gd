@@ -80,7 +80,7 @@ func _run() -> void:
 		push_error("Retarget setup stopped: no Skeleton3D found in hero GLB.")
 		return
 
-	var hero_skeleton_path := String(hero_skeleton.get_path())
+	var hero_skeleton_path := _relative_node_path(hero, hero_skeleton)
 	var hero_map := _build_hero_bone_map(hero_skeleton)
 	if hero_map == null:
 		hero.free()
@@ -108,7 +108,7 @@ func _run() -> void:
 			source_root.free()
 			push_error("No Skeleton3D found in animation source: " + clip_path)
 			return
-		var source_skeleton_path := String(source_skeleton.get_path())
+		var source_skeleton_path := _relative_node_path(source_root, source_skeleton)
 		var source_map := _build_mixamo_bone_map(source_skeleton)
 		source_root.free()
 		if source_map == null:
@@ -151,6 +151,16 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 		if found != null:
 			return found
 	return null
+
+func _relative_node_path(root: Node, target: Node) -> String:
+	var parts: PackedStringArray = []
+	var current: Node = target
+	while current != null and current != root:
+		parts.push_front(String(current.name))
+		current = current.get_parent()
+	if current != root:
+		return ""
+	return "/".join(parts)
 
 func _build_hero_bone_map(skeleton: Skeleton3D) -> BoneMap:
 	var profile := SkeletonProfileHumanoid.new()
