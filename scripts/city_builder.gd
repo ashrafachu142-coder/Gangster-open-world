@@ -34,6 +34,7 @@ var _banyan_scene: PackedScene
 var _lamp_scene: PackedScene
 var _tea_scene: PackedScene
 var _npc_scene: PackedScene
+var _indian_bazaar_scene: PackedScene
 
 
 func build_city(world_root: Node3D) -> void:
@@ -53,6 +54,15 @@ func _preload_models() -> void:
 	_lamp_scene = load("res://assets/models/streetlight.glb")
 	_tea_scene = load("res://assets/models/tea_stall.glb")
 	_npc_scene = load("res://scenes/npc.tscn")
+	var bazaar_path := "res://assets/models/indian_bazaar/market_district.glb"
+	if ResourceLoader.exists(bazaar_path):
+		_indian_bazaar_scene = load(bazaar_path) as PackedScene
+
+
+func _load_optional_texture(path: String) -> Texture2D:
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
 
 
 func _init_materials() -> void:
@@ -77,11 +87,12 @@ func _init_materials() -> void:
 	_asphalt_mat.uv1_scale = Vector3(0.16, 0.16, 0.16)
 	# Sidewalk PBR
 	_sidewalk_mat = StandardMaterial3D.new()
-	_sidewalk_mat.albedo_texture = load("res://assets/textures/sidewalk_albedo.png")
-	_sidewalk_mat.normal_enabled = true
-	_sidewalk_mat.normal_texture = load("res://assets/textures/sidewalk_normal.png")
+	_sidewalk_mat.albedo_color = Color(0.48, 0.47, 0.43)
+	_sidewalk_mat.albedo_texture = _load_optional_texture("res://assets/textures/sidewalk_albedo.png")
+	_sidewalk_mat.normal_texture = _load_optional_texture("res://assets/textures/sidewalk_normal.png")
+	_sidewalk_mat.normal_enabled = _sidewalk_mat.normal_texture != null
 	_sidewalk_mat.normal_scale = 0.75
-	_sidewalk_mat.roughness_texture = load("res://assets/textures/sidewalk_roughness.png")
+	_sidewalk_mat.roughness_texture = _load_optional_texture("res://assets/textures/sidewalk_roughness.png")
 	_sidewalk_mat.roughness = 0.88
 	_sidewalk_mat.uv1_triplanar = true
 	_sidewalk_mat.uv1_scale = Vector3(0.30, 0.30, 0.30)
@@ -103,18 +114,19 @@ func _init_materials() -> void:
 
 	# Brick Wall PBR
 	_brick_mat = StandardMaterial3D.new()
-	_brick_mat.albedo_texture = load("res://assets/textures/brick_wall_albedo.png")
-	_brick_mat.normal_enabled = true
-	_brick_mat.normal_texture = load("res://assets/textures/brick_wall_normal.png")
-	_brick_mat.roughness_texture = load("res://assets/textures/brick_wall_roughness.png")
+	_brick_mat.albedo_color = Color(0.48, 0.27, 0.19)
+	_brick_mat.albedo_texture = _load_optional_texture("res://assets/textures/brick_wall_albedo.png")
+	_brick_mat.normal_texture = _load_optional_texture("res://assets/textures/brick_wall_normal.png")
+	_brick_mat.normal_enabled = _brick_mat.normal_texture != null
+	_brick_mat.roughness_texture = _load_optional_texture("res://assets/textures/brick_wall_roughness.png")
 	_brick_mat.roughness = 0.88
 	_brick_mat.uv1_triplanar = true
 	_brick_mat.uv1_scale = Vector3(0.24, 0.24, 0.24)
 
 	# Varied Stucco Indian facade tones
-	var stucco_albedo := load("res://assets/textures/stucco_wall_albedo.png")
-	var stucco_norm := load("res://assets/textures/stucco_wall_normal.png")
-	var stucco_rough := load("res://assets/textures/stucco_wall_roughness.png")
+	var stucco_albedo := _load_optional_texture("res://assets/textures/stucco_wall_albedo.png")
+	var stucco_norm := _load_optional_texture("res://assets/textures/stucco_wall_normal.png")
+	var stucco_rough := _load_optional_texture("res://assets/textures/stucco_wall_roughness.png")
 	var tints := [
 		Color(0.95, 0.84, 0.65), # Warm Ochre Cream
 		Color(0.88, 0.68, 0.52), # Dusty Terracotta
@@ -126,8 +138,8 @@ func _init_materials() -> void:
 		var m := StandardMaterial3D.new()
 		m.albedo_texture = stucco_albedo
 		m.albedo_color = t
-		m.normal_enabled = true
 		m.normal_texture = stucco_norm
+		m.normal_enabled = stucco_norm != null
 		m.normal_scale = 0.65
 		m.roughness_texture = stucco_rough
 		m.roughness = 0.86
@@ -164,14 +176,16 @@ func _init_materials() -> void:
 	_road_mark_yellow.roughness = 0.82
 
 	# 8 Signboard UV-quads from signs_atlas.png (2 cols x 4 rows)
-	var sign_tex := load("res://assets/textures/signs_atlas.png")
-	var sign_emit := load("res://assets/textures/signs_emissive.png")
+	var sign_tex := _load_optional_texture("res://assets/textures/signs_atlas.png")
+	var sign_emit := _load_optional_texture("res://assets/textures/signs_emissive.png")
 	var sign_mat := StandardMaterial3D.new()
+	sign_mat.albedo_color = Color(0.82, 0.68, 0.42) if sign_tex == null else Color.WHITE
 	sign_mat.albedo_texture = sign_tex
 	sign_mat.roughness = 0.42
-	sign_mat.emission_enabled = true
-	sign_mat.emission_texture = sign_emit
-	sign_mat.emission_energy_multiplier = 0.85
+	sign_mat.emission_enabled = sign_emit != null
+	if sign_emit != null:
+		sign_mat.emission_texture = sign_emit
+		sign_mat.emission_energy_multiplier = 0.85
 	_sign_mats.append(sign_mat)
 
 	for idx in 8:
@@ -290,6 +304,11 @@ func _build_blocks_and_architecture(root: Node3D) -> void:
 			var is_inner := absf(bx) < 40.0 and absf(bz) < 40.0
 			var blk_center := Vector3(bx, 0.0, bz)
 			GameState.city_blocks.append(Rect2(bx - BLOCK_HALF, bz - BLOCK_HALF, BLOCK_SIZE, BLOCK_SIZE))
+			# Reserve one full inner block for the imported, real-scale South Asian bazaar.
+			# The original generated buildings and sidewalk are skipped only when the GLB exists.
+			if is_inner and bx == -28.0 and bz == 28.0 and _indian_bazaar_scene != null:
+				_spawn_indian_bazaar_district(blocks_node, blk_center)
+				continue
 			_create_sidewalk_slab(blocks_node, blk_center)
 
 			var corner_offsets := [
@@ -311,6 +330,37 @@ func _build_blocks_and_architecture(root: Node3D) -> void:
 				var d: float = info["d"] - rng.randf_range(0.0, 1.4)
 				_create_indian_building(blocks_node, pos, w, d, floors, info["yaw"], sign_counter, is_inner, rng)
 				sign_counter += 1
+
+
+func _spawn_indian_bazaar_district(parent: Node3D, center: Vector3) -> void:
+	if _indian_bazaar_scene == null:
+		return
+	var district := _indian_bazaar_scene.instantiate() as Node3D
+	if district == null:
+		push_warning("Indian bazaar GLB did not instantiate as Node3D; retaining generated city blocks.")
+		return
+	district.name = "ImportedIndianBazaarDistrict"
+	district.position = center
+	parent.add_child(district)
+
+	# The source pack intentionally ships without physics. Build static mesh collision
+	# from its imported geometry so the player cannot walk through shops and stalls.
+	var collision_body := StaticBody3D.new()
+	collision_body.name = "IndianBazaarStaticCollision"
+	parent.add_child(collision_body)
+	_add_bazaar_mesh_collisions(district, collision_body)
+
+
+func _add_bazaar_mesh_collisions(node: Node, collision_body: StaticBody3D) -> void:
+	for child in node.get_children():
+		if child is MeshInstance3D and child.mesh != null:
+			var shape := child.mesh.create_trimesh_shape()
+			if shape != null:
+				var collision := CollisionShape3D.new()
+				collision.shape = shape
+				collision.transform = collision_body.global_transform.affine_inverse() * child.global_transform
+				collision_body.add_child(collision)
+		_add_bazaar_mesh_collisions(child, collision_body)
 
 
 func _create_sidewalk_slab(parent: Node3D, center: Vector3) -> void:
@@ -596,29 +646,30 @@ func _spawn_streetlights_and_props(root: Node3D) -> void:
 		{"pos": Vector3(-12.5, SIDEWALK_HEIGHT, 19.2), "rot": 0.0},
 		{"pos": Vector3(19.2, SIDEWALK_HEIGHT, -12.5), "rot": PI * 0.5},
 	]
-	for st in stall_spots:
-		if _tea_scene:
-			var stall := _tea_scene.instantiate()
-			stall.position = st["pos"]
-			stall.rotation.y = st["rot"]
-			props.add_child(stall)
-			var sb := StaticBody3D.new()
-			sb.position = st["pos"] + Vector3(0.0, 0.8, 0.0)
-			var col := CollisionShape3D.new()
-			var box := BoxShape3D.new()
-			box.size = Vector3(2.6, 1.6, 1.2)
-			col.shape = box
-			sb.add_child(col)
-			props.add_child(sb)
+	if _indian_bazaar_scene == null:
+		for st in stall_spots:
+				if _tea_scene:
+				var stall := _tea_scene.instantiate()
+				stall.position = st["pos"]
+				stall.rotation.y = st["rot"]
+				props.add_child(stall)
+				var sb := StaticBody3D.new()
+				sb.position = st["pos"] + Vector3(0.0, 0.8, 0.0)
+				var col := CollisionShape3D.new()
+				var box := BoxShape3D.new()
+				box.size = Vector3(2.6, 1.6, 1.2)
+				col.shape = box
+				sb.add_child(col)
+				props.add_child(sb)
 
-			var bulb_l := OmniLight3D.new()
-			bulb_l.position = st["pos"] + Vector3(0.0, 2.2, 0.0)
-			bulb_l.light_color = Color(1.0, 0.78, 0.44)
-			bulb_l.light_energy = 1.2
-			bulb_l.omni_range = 7.5
-			bulb_l.shadow_enabled = false
-			props.add_child(bulb_l)
-			_store_lights.append(bulb_l)
+				var bulb_l := OmniLight3D.new()
+				bulb_l.position = st["pos"] + Vector3(0.0, 2.2, 0.0)
+				bulb_l.light_color = Color(1.0, 0.78, 0.44)
+				bulb_l.light_energy = 1.2
+				bulb_l.omni_range = 7.5
+				bulb_l.shadow_enabled = false
+				props.add_child(bulb_l)
+				_store_lights.append(bulb_l)
 
 
 func _spawn_npcs(root: Node3D) -> void:
