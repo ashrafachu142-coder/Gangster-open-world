@@ -137,6 +137,10 @@ func _load_clips() -> void:
 					var converted := _retarget_animation(source_animation, source_skeleton)
 					if converted == null:
 						continue
+					if String(clip_key) in ["idle", "walk", "run"]:
+						converted.loop_mode = Animation.LOOP_LINEAR
+					else:
+						converted.loop_mode = Animation.LOOP_NONE
 					var final_name := String(clip_key)
 					if _target_library.has_animation(final_name):
 						final_name += "_" + String(animation_name)
@@ -202,9 +206,6 @@ func _retarget_animation(source: Animation, source_skeleton: Skeleton3D) -> Anim
 	if converted_tracks < 12:
 		push_warning("MixamoBridge: rejected clip with only %d rest-corrected rotation tracks." % converted_tracks)
 		return null
-	if converted.resource_name.to_lower().contains("idle") or converted.length > 0.0:
-		# Preserve imported loop flags when available; idle and locomotion are looped by source.
-		pass
 	print("MixamoBridge: rest-pose corrected ", converted_tracks, " rotation tracks")
 	return converted
 
@@ -242,7 +243,7 @@ func play_clip(clip_key: String) -> bool:
 		return false
 	var animation_name := String(loaded_clips[clip_key])
 	if current_clip != clip_key or not animation_player.is_playing():
-		animation_player.play(animation_name, 0.16)
+		animation_player.play(animation_name, 0.28)
 		current_clip = clip_key
 	return true
 
@@ -252,7 +253,13 @@ func update_movement(speed: float, sprinting: bool, jumping: bool) -> bool:
 	if jumping and loaded_clips.has("jump"):
 		desired = "jump"
 	elif speed > 0.35:
-		desired = "run" if sprinting and loaded_clips.has("run") else "walk"
+		# Finish the one-shot start-walk transition before entering steady gait.
+		if current_clip == "start_walk" and animation_player.is_playing():
+			return true
+		if current_clip == "idle" and loaded_clips.has("start_walk"):
+			desired = "start_walk"
+		else:
+			desired = "run" if sprinting and loaded_clips.has("run") else "walk"
 	if not loaded_clips.has(desired):
 		return false
 	if not play_clip(desired):
