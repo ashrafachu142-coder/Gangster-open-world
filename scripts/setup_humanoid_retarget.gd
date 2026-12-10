@@ -69,12 +69,7 @@ const IMPORT_OPTIONS := {
 }
 
 func _run() -> void:
-	# RETARGET_CI_ALREADY_COMPLETE: avoid repeating imports after all five clips are generated.
-	if FileAccess.file_exists(LIBRARY_PATH):
-		var existing_library := load(LIBRARY_PATH) as AnimationLibrary
-		if existing_library != null and existing_library.get_animation_list().size() >= CLIPS.size():
-			print("Retarget setup already complete; five or more clips are present. Skipping.")
-			return
+	# Always rebuild: clip count alone cannot prove tracks target the hero rig.
 	print("\n=== NALLUR SYNDICATE HUMANOID RETARGET SETUP ===")
 	var hero := _instantiate_scene(HERO_SOURCE)
 	if hero == null:
@@ -140,6 +135,13 @@ func _run() -> void:
 	if library == null or library.get_animation_list().size() < 5:
 		push_error("Retarget import completed, but five usable clips were not extracted. Check the Import dock errors; the existing player animation fallback remains active.")
 		return
+	if FileAccess.file_exists(LIBRARY_PATH):
+		var dated_backup := LIBRARY_PATH + ".pre-retarget-" + Time.get_datetime_string_from_system().replace(":", "-") + ".bak"
+		var copy_error := FileAccess.copy(ProjectSettings.globalize_path(LIBRARY_PATH), ProjectSettings.globalize_path(dated_backup))
+		if copy_error != OK:
+			push_error("Could not back up existing animation library; refusing to overwrite it.")
+			return
+		print("Existing AnimationLibrary backed up to: ", dated_backup)
 	if _save_resource(library, LIBRARY_PATH) != OK:
 		push_error("Could not save retargeted AnimationLibrary.")
 		return
@@ -311,8 +313,8 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 	return null
 
 func _rewrite_bone_track_paths(animation: Animation, target_skeleton_path: String) -> void:
-	# Imported tracks use the unique-node token %GeneralSkeleton. The player node
-	# is nested under HeroModel, so rewrite them to a normal relative node path.
+	# Convert Mixamo bone names -> humanoid profile roles -> this hero rig's actual names.
+	# This is required because the imported FBX tracks retain Mixamo bone identifiers.
 	for track_index in range(animation.get_track_count()):
 		var track_type := animation.track_get_type(track_index)
 		if track_type not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
@@ -320,8 +322,25 @@ func _rewrite_bone_track_paths(animation: Animation, target_skeleton_path: Strin
 		var old_path := animation.track_get_path(track_index)
 		if old_path.get_subname_count() == 0:
 			continue
-		var bone_name := String(old_path.get_subname(0))
-		animation.track_set_path(track_index, NodePath(target_skeleton_path + ":" + bone_name))
+		var source_bone := String(old_path.get_subname(0))
+		var normalized := source_bone
+		if normalized.begins_with("mixamorig_"):
+			normalized = normalized.trim_prefix("mixamorig_")
+		elif normalized.begins_with("mixamorig:"):
+			normalized = normalized.trim_prefix("mixamorig:")
+		var profile_role := ""
+		if MIXAMO_TO_PROFILE.has(normalized):
+			profile_role = String(MIXAMO_TO_PROFILE[normalized])
+		elif HERO_BONE_ALIASES.has(normalized):
+			profile_role = normalized
+		if profile_role.is_empty() or not HERO_BONE_ALIASES.has(profile_role):
+			push_warning("Skipping animation track with unmapped humanoid bone: " + source_bone)
+			continue
+		var aliases: Array = HERO_BONE_ALIASES[profile_role]
+		if aliases.is_empty():
+			continue
+		var hero_bone := String(aliases[0])
+		animation.track_set_path(track_index, NodePath(target_skeleton_path + ":" + hero_bone))
 
 func _strip_horizontal_root_motion(animation: Animation) -> void:
 	for track_index in range(animation.get_track_count()):
