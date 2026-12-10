@@ -9,9 +9,15 @@ on:
       - "addons/retarget_ci/plugin.gd"
       - "addons/retarget_ci/plugin.cfg"
       - ".github/workflows/retarget-verify.yml"
+      - "assets/models/candidates/realistic-man-test.glb"
+      - "assets/animations/mixamo/**"
 
 permissions:
   contents: write
+
+concurrency:
+  group: humanoid-retarget-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   retarget-and-verify:
