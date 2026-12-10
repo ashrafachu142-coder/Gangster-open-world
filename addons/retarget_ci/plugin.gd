@@ -2,7 +2,12 @@
 extends EditorPlugin
 
 func _enter_tree() -> void:
-	call_deferred("_run_retarget_setup")
+	# Never regenerate assets merely because the editor/project was opened.
+	# Explicitly opt in for automated retarget runs.
+	if OS.get_environment("NALLUR_RUN_RETARGET_SETUP") == "1":
+		call_deferred("_run_retarget_setup")
+	else:
+		print("Retarget setup is opt-in. Set NALLUR_RUN_RETARGET_SETUP=1 to run it.")
 
 func _run_retarget_setup() -> void:
 	print("\n=== NALLUR HEADLESS RETARGET PLUGIN ===")
