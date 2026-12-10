@@ -120,6 +120,10 @@ func _play_skeletal_animation(horiz_speed: float, is_sprinting: bool) -> bool:
 			state = "run"
 		else:
 			return false
+	# Jump is a one-shot clip. If it finishes before the physics body lands,
+	# keep its final pose instead of restarting the jump every frame in mid-air.
+	if state == "jump" and _last_skeletal_state == "jump" and not _skeletal_player.is_playing():
+		return true
 	var clip: StringName = _skeletal_clips[state]
 	if _last_skeletal_state != state or not _skeletal_player.is_playing():
 		_skeletal_player.play(clip, 0.18)
