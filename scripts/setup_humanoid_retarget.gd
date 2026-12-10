@@ -168,7 +168,7 @@ func _run() -> void:
 		push_error("Could not save retargeted AnimationLibrary.")
 		return
 	print("SUCCESS: saved ", LIBRARY_PATH, " with ", library.get_animation_list().size(), " clips.")
-	print("The player scene is already wired to MixamoAnimationPlayer. Run the game and test idle, walk, run, and jump.")
+	print("The game uses MixamoBridge for runtime FBX retargeting. This saved library is an optional editor-generated fallback; test the game after import.")
 	print("NOTE: This is editor-side import processing; visually test the result on the phone before treating it as approved.")
 
 func _instantiate_scene(path: String) -> Node:
