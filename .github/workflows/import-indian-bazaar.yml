@@ -1,0 +1,80 @@
+name: Import CC0 Indian Bazaar assets
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/city_builder.gd"
+      - ".github/workflows/import-indian-bazaar.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-indian-bazaar
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download and verify the Godot-ready bazaar scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/models/indian_bazaar
+          python3 - <<'PY'
+          import hashlib
+          import pathlib
+          import urllib.request
+
+          url = "https://cdn.3dassets.dev/assets/36582/v1/model.glb"
+          target = pathlib.Path("assets/models/indian_bazaar/market_district.glb")
+          request = urllib.request.Request(url, headers={"User-Agent": "Gangster-Open-World-Godot-Asset-Importer/1.0"})
+          with urllib.request.urlopen(request, timeout=90) as response:
+              data = response.read()
+          if not data.startswith(b"glTF"):
+              raise SystemExit("Downloaded file is not a binary glTF/GLB.")
+          if len(data) < 1_000_000:
+              raise SystemExit(f"GLB unexpectedly small: {len(data)} bytes")
+          target.write_bytes(data)
+          digest = hashlib.sha256(data).hexdigest()
+          print(f"Verified {target}: {len(data)} bytes, sha256={digest}")
+          PY
+
+      - name: Record asset licence and integration limits
+        shell: bash
+        run: |
+          cat > assets/models/indian_bazaar/ASSET_SOURCE.md <<'EOF'
+          # Indian Bazaar Street and Temple — source record
+
+          - Source: https://3dassets.dev/packs/indian-bazaar-street-and-temple
+          - GLB: https://cdn.3dassets.dev/assets/36582/v1/model.glb
+          - Licence: CC0 1.0 Universal (no attribution required).
+          - Format: binary glTF 2.0 / GLB; Godot 4 can import it as a PackedScene.
+          - Published pack: 62 models; starter-scene GLB approximately 2.17 MB; 44,194 triangles; 301 meshes; 12 materials; 3 textures.
+          - Scale: metres, +Y up; starter scene approximately 28.85 m × 32 m.
+          - Contents: South Asian shopfronts, jali balconies, road and pavement, shrine, market stalls, parked vehicles, street props and overhead cabling.
+          - Limitations: no pedestrians, no animals, no physics/collision shapes, no navigation, and no embedded lights. The scene is static.
+          - Provenance note: the publisher identifies this pack as AI-generated geometry. It is used as a replaceable environment asset, not as a source of character or gameplay code.
+          EOF
+
+      - name: Commit imported asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models/indian_bazaar
+          if git diff --cached --quiet; then
+            echo "Bazaar asset is already current."
+            exit 0
+          fi
+          git commit -m "Add CC0 Indian bazaar environment asset"
+          git push origin HEAD:main
