@@ -217,7 +217,7 @@ func _build_hero_bone_map(skeleton: Skeleton3D) -> BoneMap:
 				break
 		if not matched.is_empty():
 			bone_map.set_skeleton_bone_name(profile_name, matched)
-			_hero_actual_bones[String(profile_name)] = matched
+			_hero_actual_bones[String(profile_name)] = String(profile_name) # Importer renames mapped bones to canonical humanoid profile names.
 			mapped += 1
 		elif profile_name in REQUIRED_PROFILE_BONES:
 			missing.append(profile_name)
@@ -281,6 +281,12 @@ func _configure_import(source_path: String, bone_map_path: String, skeleton_path
 	skeleton_options["retarget/bone_map"] = bone_map_path
 	for key in IMPORT_OPTIONS:
 		skeleton_options[key] = IMPORT_OPTIONS[key]
+	# Correct the custom/Rigify-style target rest silhouette; leave Mixamo's standard T-pose untouched.
+	var is_hero := source_path == HERO_SOURCE
+	skeleton_options["retarget/rest_fixer/fix_silhouette/enable"] = is_hero
+	if is_hero:
+		skeleton_options["retarget/rest_fixer/fix_silhouette/threshold"] = 15.0
+		skeleton_options["retarget/rest_fixer/fix_silhouette/filter"] = [&"LeftFoot", &"RightFoot", &"LeftToes", &"RightToes"]
 	node_settings[import_node_key] = skeleton_options
 	subresources["nodes"] = node_settings
 	config.set_value("params", "_subresources", subresources)
