@@ -1,0 +1,73 @@
+name: Godot humanoid retarget verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/setup_humanoid_retarget.gd"
+      - "scripts/verify_humanoid_retarget.gd"
+      - "addons/retarget_ci/plugin.gd"
+      - "addons/retarget_ci/plugin.cfg"
+      - ".github/workflows/retarget-verify.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  retarget-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout project (including Git LFS assets)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 0
+
+      - name: Install Godot 4.7.2 headless editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip
+          chmod +x Godot_v4.7.2-stable_linux.x86_64
+          sudo install -m 0755 Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+
+      - name: Run native importer retarget pipeline
+        shell: bash
+        env:
+          NALLUR_RUN_RETARGET_SETUP: "1"
+        run: |
+          set -o pipefail
+          godot --headless --editor --path "$GITHUB_WORKSPACE" --quit-after 54000 2>&1 | tee retarget-editor.log
+
+      - name: Validate five generated clips against actual hero skeleton
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path "$GITHUB_WORKSPACE" --script res://scripts/verify_humanoid_retarget.gd 2>&1 | tee retarget-validation.log
+
+      - name: Commit generated retarget assets to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add animations/player_humanoid.tres assets/retarget/bonemaps assets/models/candidates/realistic-man-test.glb.import assets/animations/mixamo/*.fbx.import
+          if git diff --cached --quiet; then
+            echo "Generated retarget assets already match the committed state."
+          else
+            git commit -m "Generate and validate retargeted hero animation library"
+            git push origin HEAD:main
+          fi
+
+      - name: Preserve retarget logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-retarget-validation-logs
+          path: |
+            retarget-editor.log
+            retarget-validation.log
+          if-no-files-found: ignore
