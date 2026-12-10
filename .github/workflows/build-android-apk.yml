@@ -81,6 +81,23 @@ jobs:
           set -euxo pipefail
           "$GODOT_BIN" --headless --editor --path . --quit
 
+      - name: Verify generated hero animation library before APK export
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("animations/player_humanoid.tres")
+          if not p.is_file():
+              raise SystemExit("FAIL: hero AnimationLibrary is missing; refusing to package a broken player scene.")
+          data = p.read_text(errors="replace")
+          required = ("idle", "start_walk", "walk", "run", "jump")
+          missing = [name for name in required if name not in data]
+          if missing or len(data) < 500:
+              raise SystemExit(f"FAIL: hero animations are not ready; missing={missing}, bytes={len(data)}")
+          print(f"PASS: all five hero animation entries are present ({len(data)} bytes).")
+          PY
+
       - name: Install Android project build template
         shell: bash
         run: |
