@@ -15,9 +15,9 @@ const CLIPS := {
 
 const BONE_ALIASES := {
 	"Hips": ["hips", "hip", "pelvis", "root"],
-	"Spine": ["spine", "spine1", "spine01"],
-	"Spine1": ["spine1", "spine2", "spine02"],
-	"Spine2": ["spine2", "spine3", "spine03", "chest"],
+	"Spine": ["spine"],
+	"Spine1": ["spine1"],
+	"Spine2": ["spine2", "chest"],
 	"Neck": ["neck"],
 	"Head": ["head"],
 	"LeftShoulder": ["leftshoulder", "shoulderl"],
