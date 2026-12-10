@@ -350,7 +350,7 @@ func _strip_horizontal_root_motion(animation: Animation) -> void:
 		if path.get_subname_count() == 0:
 			continue
 		var bone_name := String(path.get_subname(0)).to_lower()
-		if bone_name not in ["hips", "root", "mixamorig_hips"]:
+		if bone_name not in ["hips", "root", "root.x", "mixamorig_hips"]:
 			continue
 		var key_count := animation.track_get_key_count(track_index)
 		if key_count == 0:
