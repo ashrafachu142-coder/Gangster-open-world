@@ -69,7 +69,10 @@ const IMPORT_OPTIONS := {
 	"retarget/rest_fixer/apply_node_transforms": true,
 	"retarget/rest_fixer/normalize_position_tracks": true,
 	"retarget/rest_fixer/reset_all_bone_poses_after_import": true,
-	"retarget/rest_fixer/retarget_method": 1
+	"retarget/rest_fixer/retarget_method": 1,
+	"retarget/remove_tracks/except_bone_transform": true,
+	"retarget/remove_tracks/unimportant_positions": true,
+	"retarget/remove_tracks/unmapped_bones": true
 }
 
 func _run() -> void:
