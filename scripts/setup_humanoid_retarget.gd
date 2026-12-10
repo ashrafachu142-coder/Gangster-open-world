@@ -129,7 +129,12 @@ func _run() -> void:
 		reimport_paths.append(clip_path)
 
 	print("Reimporting hero and five Mixamo clips with Godot's native Rest Fixer...")
-	EditorInterface.get_resource_filesystem().reimport_files(reimport_paths)
+	var editor_fs := EditorInterface.get_resource_filesystem()
+	# Wait for Godot to finish import jobs before loading the scenes; otherwise
+	# this script can silently extract the pre-retarget cached FBX animations.
+	editor_fs.reimport_files(reimport_paths)
+	await editor_fs.resources_reimported
+	print("Godot import pipeline finished; extracting freshly imported animation scenes.")
 
 	var library := _extract_library(target_skeleton_track_path)
 	if library == null or library.get_animation_list().size() < 5:
