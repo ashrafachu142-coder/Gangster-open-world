@@ -102,8 +102,12 @@ func _collect_animation_players(root: Node, output: Array[Node]) -> void:
 
 
 func _play_skeletal_animation(horiz_speed: float, is_sprinting: bool) -> bool:
-	# Runtime Mixamo bridge loads and retargets the five FBX clips onto the active 184MB hero rig.
-	if is_instance_valid(_mixamo_bridge) and _mixamo_bridge.update_movement(horiz_speed, is_sprinting, not is_on_floor()):
+	# Fail closed: use only clips baked by Godot's humanoid Rest Fixer. Until the
+	# native library exists, hold the model's clean rest pose rather than deforming
+	# this custom rig with raw Mixamo rotations or the old crude procedural gait.
+	if is_instance_valid(_mixamo_bridge):
+		if _mixamo_bridge.is_ready():
+			return _mixamo_bridge.update_movement(horiz_speed, is_sprinting, not is_on_floor())
 		return true
 	# Prefer the native-importer retargeted clips. Procedural animation remains the
 	# safe fallback until the editor setup script has generated the library.
