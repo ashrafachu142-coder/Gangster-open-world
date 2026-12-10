@@ -133,7 +133,8 @@ func _load_clips() -> void:
 					continue
 				for animation_name in source_library.get_animation_list():
 					var source_animation := source_library.get_animation(animation_name)
-					var converted := _retarget_animation(source_animation)
+					var source_skeleton := _find_skeleton(source_root)
+					var converted := _retarget_animation(source_animation, source_skeleton)
 					if converted == null:
 						continue
 					var final_name := String(clip_key)
@@ -155,41 +156,69 @@ func _load_clips() -> void:
 	print("MixamoBridge loaded clips: ", loaded_clips.keys())
 
 
-func _retarget_animation(source: Animation) -> Animation:
+func _retarget_animation(source: Animation, source_skeleton: Skeleton3D) -> Animation:
+	if source_skeleton == null:
+		push_warning("MixamoBridge: source FBX has no skeleton; clip rejected.")
+		return null
+
 	var converted := source.duplicate(true) as Animation
 	var target_path := get_path_to(target_skeleton)
 	var converted_tracks := 0
 
 	for track_index in range(converted.get_track_count()):
 		var original_path: NodePath = converted.track_get_path(track_index)
-		var original_text := String(original_path)
+		var original_text := String(original_path).to_lower()
 		var matched_source := ""
-
 		for source_bone in BONE_MAP:
-			var lower_path := original_text.to_lower()
 			var lower_bone := String(source_bone).to_lower()
-			var is_bone_track := lower_path.ends_with(":mixamorig_" + lower_bone) or lower_path.ends_with(":mixamorig:" + lower_bone) or lower_path.ends_with(":" + lower_bone)
-			if is_bone_track:
+			if original_text.ends_with(":mixamorig_" + lower_bone) or original_text.ends_with(":mixamorig:" + lower_bone) or original_text.ends_with(":" + lower_bone):
 				matched_source = String(source_bone)
 				break
-
-		if matched_source.is_empty():
+		if matched_source.is_empty() or converted.track_get_type(track_index) != Animation.TYPE_ROTATION_3D:
 			continue
 
-		var target_bone := _resolve_target_bone(matched_source)
-		if target_bone.is_empty():
+		var source_index := _find_named_bone(source_skeleton, matched_source)
+		var target_name := _resolve_target_bone(matched_source)
+		var target_index := target_skeleton.find_bone(target_name)
+		if source_index < 0 or target_index < 0:
 			continue
 
-		# AnimationPlayer's root is this bridge node; preserve the bone track
-		# type and animation keys, changing only its Skeleton3D:Bone target.
-		converted.track_set_path(track_index, NodePath(String(target_path) + ":" + target_bone))
+		# Crucial: do not copy Mixamo local rotations straight onto a different rig.
+		# Transfer the animated delta from the source rest pose into the target rest pose.
+		var source_rest := source_skeleton.get_bone_rest(source_index).basis.get_rotation_quaternion().normalized()
+		var target_rest := target_skeleton.get_bone_rest(target_index).basis.get_rotation_quaternion().normalized()
+		var source_rest_inverse := source_rest.inverse()
+		for key_index in range(converted.track_get_key_count(track_index)):
+			var source_value = converted.track_get_key_value(track_index, key_index)
+			if source_value is Quaternion:
+				var source_pose: Quaternion = source_value
+				var delta := source_rest_inverse * source_pose
+				var corrected_pose := (target_rest * delta).normalized()
+				converted.track_set_key_value(track_index, key_index, corrected_pose)
+
+		converted.track_set_path(track_index, NodePath(String(target_path) + ":" + target_name))
 		converted_tracks += 1
 
 	if converted_tracks < 12:
-		push_warning("MixamoBridge: rejected clip with only %d matching hero bone tracks." % converted_tracks)
+		push_warning("MixamoBridge: rejected clip with only %d rest-corrected rotation tracks." % converted_tracks)
 		return null
-	print("MixamoBridge: retargeted ", converted_tracks, " tracks")
+	if converted.resource_name.to_lower().contains("idle") or converted.length > 0.0:
+		# Preserve imported loop flags when available; idle and locomotion are looped by source.
+		pass
+	print("MixamoBridge: rest-pose corrected ", converted_tracks, " rotation tracks")
 	return converted
+
+
+func _find_named_bone(skeleton: Skeleton3D, requested: String) -> int:
+	var wanted := _normalize_bone_name(requested)
+	for index in range(skeleton.get_bone_count()):
+		if _normalize_bone_name(String(skeleton.get_bone_name(index))) == wanted:
+			return index
+	return -1
+
+
+func _normalize_bone_name(value: String) -> String:
+	return value.to_lower().replace("mixamorig", "").replace("_", "").replace(":", "").replace(".", "").replace(" ", "")
 
 
 func _resolve_target_bone(source_bone: String) -> String:
