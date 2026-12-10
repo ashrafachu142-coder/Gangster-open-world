@@ -17,3 +17,7 @@ func _run_retarget_setup() -> void:
 		return
 	var setup_instance = setup_script.new()
 	await setup_instance.call("_run")
+	# In CI, exit as soon as the awaited scan/reimport pipeline completes instead
+	# of burning thousands of idle headless editor frames.
+	if DisplayServer.get_name() == "headless":
+		get_tree().quit()
