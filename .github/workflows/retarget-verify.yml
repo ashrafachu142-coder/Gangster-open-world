@@ -9,7 +9,7 @@ on:
       - "addons/retarget_ci/plugin.gd"
       - "addons/retarget_ci/plugin.cfg"
       - ".github/workflows/retarget-verify.yml"
-      - "assets/models/candidates/realistic-man-test.glb"
+      - "assets/models/hero.glb"
       - "assets/animations/mixamo/**"
 
 permissions:
@@ -34,13 +34,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          model="assets/models/candidates/realistic-man-test.glb"
+          model="assets/models/hero.glb"
           if grep -q "^version https://git-lfs.github.com/spec/v1" "$model"; then
-            echo "::error::Git LFS pointer remains after LFS checkout; verify the LFS object upload and repository LFS access."
+            echo "::error::Git LFS pointer remains after LFS checkout; verify the real hero LFS object upload and repository LFS access."
             exit 1
           fi
           test -s "$model"
-          echo "Hero GLB downloaded from Git LFS: $(du -h "$model" | cut -f1)"
+          size="$(stat -c%s "$model")"
+          if [ "$size" -lt 1000000 ]; then
+            echo "::error::The real hero GLB is unexpectedly small ($size bytes)."
+            exit 1
+          fi
+          echo "Verified actual hero GLB: $(du -h "$model" | cut -f1)"
 
       - name: Install Godot 4.7.2 headless editor
         shell: bash
@@ -76,7 +81,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add animations/player_humanoid.tres assets/retarget/bonemaps assets/models/candidates/realistic-man-test.glb.import assets/animations/mixamo/*.fbx.import
+          git add animations/player_humanoid.tres assets/retarget/bonemaps assets/models/hero.glb.import assets/animations/mixamo/*.fbx.import
           if git diff --cached --quiet; then
             echo "Generated retarget assets already match the committed state."
           else
