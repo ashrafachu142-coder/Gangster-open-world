@@ -4,7 +4,7 @@ extends EditorScript
 ## Uses separate BoneMaps for the existing custom hero rig and Mixamo FBX source rigs.
 ## Run from the Script editor: File > Run.
 
-const HERO_SOURCE := "res://assets/models/candidates/realistic-man-test.glb"
+const HERO_SOURCE := "res://assets/models/hero.glb"
 const CLIPS := {
 	"idle": "res://assets/animations/mixamo/Idle.fbx",
 	"start_walk": "res://assets/animations/mixamo/Start Walking.fbx",
@@ -94,9 +94,9 @@ func _run() -> void:
 	var hero_skeleton_parent_path := hero_skeleton_path.get_base_dir()
 	if hero_skeleton_parent_path != "." and not hero_skeleton_parent_path.is_empty():
 		target_skeleton_track_path = hero_skeleton_parent_path + "/GeneralSkeleton"
-	if hero_skeleton.get_bone_count() < 100:
+	if hero_skeleton.get_bone_count() < 20:
 		hero.free()
-		push_error("Retarget setup stopped: expected the full hero skeleton, found only %d bones." % hero_skeleton.get_bone_count())
+		push_error("Retarget setup stopped: expected a humanoid skeleton with at least 20 bones, found only %d bones." % hero_skeleton.get_bone_count())
 		return
 	print("Retarget target verified: %d bones in %s" % [hero_skeleton.get_bone_count(), HERO_SOURCE])
 	var hero_map := _build_hero_bone_map(hero_skeleton)
