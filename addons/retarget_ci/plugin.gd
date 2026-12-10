@@ -16,4 +16,4 @@ func _run_retarget_setup() -> void:
 		push_error("Could not load humanoid retarget setup script.")
 		return
 	var setup_instance = setup_script.new()
-	setup_instance.call("_run")
+	await setup_instance.call("_run")
