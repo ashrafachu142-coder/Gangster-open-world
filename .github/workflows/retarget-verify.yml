@@ -12,6 +12,7 @@ on:
       - "assets/models/candidates/realistic-man-test.glb"
       - "scenes/player.tscn"
       - "scripts/animation/mixamo_bridge.gd"
+      - "scripts/player.gd"
       - "assets/animations/mixamo/**"
 
 permissions:
