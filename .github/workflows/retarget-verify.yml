@@ -21,7 +21,7 @@ jobs:
       - name: Checkout project (including Git LFS assets)
         uses: actions/checkout@v4
         with:
-          lfs: false
+          lfs: true
           fetch-depth: 0
 
       - name: Check required hero model is a real LFS file, not a missing pointer
@@ -30,10 +30,11 @@ jobs:
           set -euo pipefail
           model="assets/models/candidates/realistic-man-test.glb"
           if grep -q "^version https://git-lfs.github.com/spec/v1" "$model"; then
-            echo "::error::Git LFS pointer is present but its model object is missing from GitHub LFS (OID 420be426...). Upload the existing 183MB GLB from the phone with git lfs push origin main, then rerun this workflow."
+            echo "::error::Git LFS pointer remains after LFS checkout; verify the LFS object upload and repository LFS access."
             exit 1
           fi
           test -s "$model"
+          echo "Hero GLB downloaded from Git LFS: $(du -h "$model" | cut -f1)"
 
       - name: Install Godot 4.7.2 headless editor
         shell: bash
