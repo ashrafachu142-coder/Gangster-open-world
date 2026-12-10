@@ -134,8 +134,12 @@ func _run() -> void:
 
 	print("Reimporting hero and five Mixamo clips with Godot's native Rest Fixer...")
 	var editor_fs := EditorInterface.get_resource_filesystem()
-	# Wait for Godot to finish import jobs before loading the scenes; otherwise
-	# this script can silently extract the pre-retarget cached FBX animations.
+	# The .import files were edited on disk. Refresh the editor's cached file
+	# index before asking it to reimport; otherwise reimport_files() cannot find
+	# newly changed source entries and silently leaves the old imported scenes.
+	editor_fs.scan()
+	await editor_fs.filesystem_changed
+	# Reimport explicitly after the scan so all six files use the new BoneMaps.
 	editor_fs.reimport_files(reimport_paths)
 	await editor_fs.resources_reimported
 	print("Godot import pipeline finished; extracting freshly imported animation scenes.")
