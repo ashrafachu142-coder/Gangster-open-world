@@ -4,7 +4,7 @@ extends EditorScript
 ## Uses separate BoneMaps for the existing custom hero rig and Mixamo FBX source rigs.
 ## Run from the Script editor: File > Run.
 
-const HERO_SOURCE := "res://assets/models/candidates/realistic-man-test.glb"
+const HERO_SOURCE := "res://assets/models/hero.glb"
 const CLIPS := {
 	"idle": "res://assets/animations/mixamo/Idle.fbx",
 	"start_walk": "res://assets/animations/mixamo/Start Walking.fbx",
@@ -75,6 +75,10 @@ const IMPORT_OPTIONS := {
 func _run() -> void:
 	# Always rebuild: clip count alone cannot prove tracks target the hero rig.
 	print("\n=== NALLUR SYNDICATE HUMANOID RETARGET SETUP ===")
+	var hero_file := FileAccess.open(HERO_SOURCE, FileAccess.READ)
+	if hero_file == null or hero_file.get_length() < 1000000:
+		push_error("Retarget setup stopped: HERO_SOURCE is missing or is not the real full-size hero GLB: " + HERO_SOURCE)
+		return
 	var hero := _instantiate_scene(HERO_SOURCE)
 	if hero == null:
 		push_error("Retarget setup stopped: hero GLB could not be loaded.")
@@ -90,6 +94,11 @@ func _run() -> void:
 	var hero_skeleton_parent_path := hero_skeleton_path.get_base_dir()
 	if hero_skeleton_parent_path != "." and not hero_skeleton_parent_path.is_empty():
 		target_skeleton_track_path = hero_skeleton_parent_path + "/GeneralSkeleton"
+	if hero_skeleton.get_bone_count() < 100:
+		hero.free()
+		push_error("Retarget setup stopped: expected the full hero skeleton, found only %d bones." % hero_skeleton.get_bone_count())
+		return
+	print("Retarget target verified: %d bones in %s" % [hero_skeleton.get_bone_count(), HERO_SOURCE])
 	var hero_map := _build_hero_bone_map(hero_skeleton)
 	if hero_map == null:
 		hero.free()
