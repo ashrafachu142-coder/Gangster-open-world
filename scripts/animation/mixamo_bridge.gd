@@ -43,6 +43,32 @@ var animation_player: AnimationPlayer
 var loaded_clips: Dictionary = {}
 var current_clip := ""
 var _target_library: AnimationLibrary
+var _target_bone_names: Dictionary = {}
+
+const TARGET_BONE_ALIASES := {
+	"Hips": ["root.x", "hips", "pelvis"],
+	"Spine": ["spine_01.x", "spine"],
+	"Spine1": ["spine_02.x", "spine1", "chest"],
+	"Spine2": ["spine_03.x", "spine2", "upperchest"],
+	"Neck": ["neck.x", "neck"],
+	"Head": ["head.x", "head"],
+	"LeftShoulder": ["shoulder.l", "leftshoulder"],
+	"LeftArm": ["arm_stretch.l", "leftupperarm", "leftarm"],
+	"LeftForeArm": ["forearm_stretch.l", "leftlowerarm", "leftforearm"],
+	"LeftHand": ["hand.l", "lefthand"],
+	"RightShoulder": ["shoulder.r", "rightshoulder"],
+	"RightArm": ["arm_stretch.r", "rightupperarm", "rightarm"],
+	"RightForeArm": ["forearm_stretch.r", "rightlowerarm", "rightforearm"],
+	"RightHand": ["hand.r", "righthand"],
+	"LeftUpLeg": ["thigh_stretch.l", "leftupperleg", "leftthigh"],
+	"LeftLeg": ["leg_stretch.l", "leftlowerleg", "leftcalf"],
+	"LeftFoot": ["foot.l", "leftfoot"],
+	"LeftToeBase": ["toes_01.l", "lefttoes", "lefttoebase"],
+	"RightUpLeg": ["thigh_stretch.r", "rightupperleg", "rightthigh"],
+	"RightLeg": ["leg_stretch.r", "rightlowerleg", "rightcalf"],
+	"RightFoot": ["foot.r", "rightfoot"],
+	"RightToeBase": ["toes_01.r", "righttoes", "righttoebase"]
+}
 
 
 func _ready() -> void:
@@ -54,6 +80,12 @@ func _ready() -> void:
 	if target_skeleton == null:
 		push_error("MixamoBridge: no Skeleton3D found under HeroModel")
 		return
+	_target_bone_names.clear()
+	for bone_index in range(target_skeleton.get_bone_count()):
+		var actual_name := String(target_skeleton.get_bone_name(bone_index))
+		_target_bone_names[actual_name.to_lower()] = actual_name
+	print("MixamoBridge: active hero skeleton has ", target_skeleton.get_bone_count(), " bones.")
+	print("MixamoBridge: resolved humanoid targets: ", _resolved_target_count(), "/22")
 
 	animation_player = AnimationPlayer.new()
 	animation_player.name = "RetargetedMixamoPlayer"
@@ -144,8 +176,8 @@ func _retarget_animation(source: Animation) -> Animation:
 		if matched_source.is_empty():
 			continue
 
-		var target_bone := String(BONE_MAP[matched_source])
-		if target_skeleton.find_bone(target_bone) < 0:
+		var target_bone := _resolve_target_bone(matched_source)
+		if target_bone.is_empty():
 			continue
 
 		# AnimationPlayer's root is this bridge node; preserve the bone track
@@ -153,10 +185,27 @@ func _retarget_animation(source: Animation) -> Animation:
 		converted.track_set_path(track_index, NodePath(String(target_path) + ":" + target_bone))
 		converted_tracks += 1
 
-	if converted_tracks == 0:
+	if converted_tracks < 12:
+		push_warning("MixamoBridge: rejected clip with only %d matching hero bone tracks." % converted_tracks)
 		return null
 	print("MixamoBridge: retargeted ", converted_tracks, " tracks")
 	return converted
+
+
+func _resolve_target_bone(source_bone: String) -> String:
+	var aliases: Array = TARGET_BONE_ALIASES.get(source_bone, [])
+	for alias in aliases:
+		var key := String(alias).to_lower()
+		if _target_bone_names.has(key):
+			return String(_target_bone_names[key])
+	return ""
+
+func _resolved_target_count() -> int:
+	var count := 0
+	for source_bone in TARGET_BONE_ALIASES:
+		if not _resolve_target_bone(String(source_bone)).is_empty():
+			count += 1
+	return count
 
 
 func play_clip(clip_key: String) -> bool:
