@@ -146,7 +146,7 @@ func _run() -> void:
 		return
 	if FileAccess.file_exists(LIBRARY_PATH):
 		var dated_backup := LIBRARY_PATH + ".pre-retarget-" + Time.get_datetime_string_from_system().replace(":", "-") + ".bak"
-		var copy_error := FileAccess.copy(ProjectSettings.globalize_path(LIBRARY_PATH), ProjectSettings.globalize_path(dated_backup))
+		var copy_error: Error = DirAccess.copy_absolute(ProjectSettings.globalize_path(LIBRARY_PATH), ProjectSettings.globalize_path(dated_backup))
 		if copy_error != OK:
 			push_error("Could not back up existing animation library; refusing to overwrite it.")
 			return
@@ -177,7 +177,7 @@ func _relative_node_path(root: Node, target: Node) -> String:
 	var parts: PackedStringArray = []
 	var current: Node = target
 	while current != null and current != root:
-		parts.push_front(String(current.name))
+		parts.insert(0, String(current.name))
 		current = current.get_parent()
 	if current != root:
 		return ""
