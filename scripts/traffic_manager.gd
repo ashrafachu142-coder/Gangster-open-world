@@ -62,6 +62,10 @@ func _spawn_traffic() -> void:
 
 
 func _process(delta: float) -> void:
+	# Freeze ambient traffic while the game is in menus or paused.
+	if not GameState.is_playing or GameState.is_paused:
+		return
+
 	for item in _traffic:
 		var vehicle: Node3D = item["node"]
 		var route: Array = item["route"]
