@@ -23,17 +23,6 @@ jobs:
       - name: Checkout game
         uses: actions/checkout@v4
 
-      - name: Install matching Godot 4.7.2 editor
-        shell: bash
-        run: |
-          set -euxo pipefail
-          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" -o /tmp/godot-4.7.2.zip
-          mkdir -p /tmp/godot-4.7.2
-          unzip -q /tmp/godot-4.7.2.zip -d /tmp/godot-4.7.2
-          install -m 0755 /tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot-4.7.2
-          echo "GODOT_BIN=/usr/local/bin/godot-4.7.2" >> "$GITHUB_ENV"
-          /usr/local/bin/godot-4.7.2 --version
-
       - name: Install and verify complete Android toolchain
         shell: bash
         run: |
@@ -55,7 +44,18 @@ jobs:
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "JAVA_HOME=$JAVA_HOME"
           echo "ANDROID_HOME=$ANDROID_HOME"
-          "$GODOT_BIN" --version
+          echo "Android SDK and JDK toolchain ready."
+
+      - name: Install matching Godot 4.7.2 editor
+        shell: bash
+        run: |
+          set -euxo pipefail
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" -o /tmp/godot-4.7.2.zip
+          mkdir -p /tmp/godot-4.7.2
+          unzip -q /tmp/godot-4.7.2.zip -d /tmp/godot-4.7.2
+          install -m 0755 /tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot-4.7.2
+          echo "GODOT_BIN=/usr/local/bin/godot-4.7.2" >> "$GITHUB_ENV"
+          /usr/local/bin/godot-4.7.2 --version
 
       - name: Install matching Godot Android export templates
         shell: bash
