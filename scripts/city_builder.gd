@@ -68,17 +68,16 @@ func _load_optional_texture(path: String) -> Texture2D:
 func _init_materials() -> void:
 	# Asphalt PBR with a visible fallback when source textures are absent.
 	_asphalt_mat = StandardMaterial3D.new()
-	_asphalt_mat.albedo_color = Color(0.12, 0.13, 0.14)
-	var asphalt_albedo_path := "res://assets/textures/asphalt_albedo.png"
-	if ResourceLoader.exists(asphalt_albedo_path):
-		_asphalt_mat.albedo_texture = load(asphalt_albedo_path)
-	var asphalt_normal_path := "res://assets/textures/asphalt_normal.png"
+	var asphalt_albedo_path := "res://assets/textures/asphalt_albedo.jpg"
+	_asphalt_mat.albedo_texture = _load_optional_texture(asphalt_albedo_path)
+	_asphalt_mat.albedo_color = Color.WHITE if _asphalt_mat.albedo_texture != null else Color(0.12, 0.13, 0.14)
+	var asphalt_normal_path := "res://assets/textures/asphalt_normal.jpg"
 	if ResourceLoader.exists(asphalt_normal_path):
 		_asphalt_mat.normal_texture = load(asphalt_normal_path)
 		_asphalt_mat.normal_enabled = _asphalt_mat.normal_texture != null
 	else:
 		_asphalt_mat.normal_enabled = false
-	var asphalt_roughness_path := "res://assets/textures/asphalt_roughness.png"
+	var asphalt_roughness_path := "res://assets/textures/asphalt_roughness.jpg"
 	if ResourceLoader.exists(asphalt_roughness_path):
 		_asphalt_mat.roughness_texture = load(asphalt_roughness_path)
 	_asphalt_mat.roughness = 0.84
@@ -87,12 +86,12 @@ func _init_materials() -> void:
 	_asphalt_mat.uv1_scale = Vector3(0.16, 0.16, 0.16)
 	# Sidewalk PBR
 	_sidewalk_mat = StandardMaterial3D.new()
-	_sidewalk_mat.albedo_color = Color(0.48, 0.47, 0.43)
-	_sidewalk_mat.albedo_texture = _load_optional_texture("res://assets/textures/sidewalk_albedo.png")
-	_sidewalk_mat.normal_texture = _load_optional_texture("res://assets/textures/sidewalk_normal.png")
+	_sidewalk_mat.albedo_texture = _load_optional_texture("res://assets/textures/sidewalk_albedo.jpg")
+	_sidewalk_mat.albedo_color = Color.WHITE if _sidewalk_mat.albedo_texture != null else Color(0.48, 0.47, 0.43)
+	_sidewalk_mat.normal_texture = _load_optional_texture("res://assets/textures/sidewalk_normal.jpg")
 	_sidewalk_mat.normal_enabled = _sidewalk_mat.normal_texture != null
 	_sidewalk_mat.normal_scale = 0.75
-	_sidewalk_mat.roughness_texture = _load_optional_texture("res://assets/textures/sidewalk_roughness.png")
+	_sidewalk_mat.roughness_texture = _load_optional_texture("res://assets/textures/sidewalk_roughness.jpg")
 	_sidewalk_mat.roughness = 0.88
 	_sidewalk_mat.uv1_triplanar = true
 	_sidewalk_mat.uv1_scale = Vector3(0.30, 0.30, 0.30)
@@ -114,19 +113,19 @@ func _init_materials() -> void:
 
 	# Brick Wall PBR
 	_brick_mat = StandardMaterial3D.new()
-	_brick_mat.albedo_color = Color(0.48, 0.27, 0.19)
-	_brick_mat.albedo_texture = _load_optional_texture("res://assets/textures/brick_wall_albedo.png")
-	_brick_mat.normal_texture = _load_optional_texture("res://assets/textures/brick_wall_normal.png")
+	_brick_mat.albedo_texture = _load_optional_texture("res://assets/textures/brick_wall_albedo.jpg")
+	_brick_mat.albedo_color = Color.WHITE if _brick_mat.albedo_texture != null else Color(0.48, 0.27, 0.19)
+	_brick_mat.normal_texture = _load_optional_texture("res://assets/textures/brick_wall_normal.jpg")
 	_brick_mat.normal_enabled = _brick_mat.normal_texture != null
-	_brick_mat.roughness_texture = _load_optional_texture("res://assets/textures/brick_wall_roughness.png")
+	_brick_mat.roughness_texture = _load_optional_texture("res://assets/textures/brick_wall_roughness.jpg")
 	_brick_mat.roughness = 0.88
 	_brick_mat.uv1_triplanar = true
 	_brick_mat.uv1_scale = Vector3(0.24, 0.24, 0.24)
 
 	# Varied Stucco Indian facade tones
-	var stucco_albedo := _load_optional_texture("res://assets/textures/stucco_wall_albedo.png")
-	var stucco_norm := _load_optional_texture("res://assets/textures/stucco_wall_normal.png")
-	var stucco_rough := _load_optional_texture("res://assets/textures/stucco_wall_roughness.png")
+	var stucco_albedo := _load_optional_texture("res://assets/textures/stucco_wall_albedo.jpg")
+	var stucco_norm := _load_optional_texture("res://assets/textures/stucco_wall_normal.jpg")
+	var stucco_rough := _load_optional_texture("res://assets/textures/stucco_wall_roughness.jpg")
 	var tints := [
 		Color(0.95, 0.84, 0.65), # Warm Ochre Cream
 		Color(0.88, 0.68, 0.52), # Dusty Terracotta
