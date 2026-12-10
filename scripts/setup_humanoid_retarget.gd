@@ -16,6 +16,10 @@ const MAP_DIR := "res://assets/retarget/bonemaps/"
 const LIBRARY_PATH := "res://animations/player_humanoid.tres"
 const UNIQUE_SKELETON_NAME := "GeneralSkeleton"
 
+# Captured from the actual hero Skeleton3D during setup; never assume alias[0]
+# is the imported bone name (some compatible rigs use alternate labels).
+var _hero_actual_bones: Dictionary = {}
+
 # Existing hero rig names from the project's previous bridge, matched case-insensitively.
 const HERO_BONE_ALIASES := {
 	"Hips": ["root.x", "hips", "pelvis"],
@@ -184,6 +188,7 @@ func _build_hero_bone_map(skeleton: Skeleton3D) -> BoneMap:
 	var bone_map := BoneMap.new()
 	bone_map.set_profile(profile)
 	var actual_names: Dictionary = {}
+	_hero_actual_bones.clear()
 	for i in range(skeleton.get_bone_count()):
 		var name := String(skeleton.get_bone_name(i)).to_lower().strip_edges()
 		actual_names[name] = String(skeleton.get_bone_name(i))
@@ -199,6 +204,7 @@ func _build_hero_bone_map(skeleton: Skeleton3D) -> BoneMap:
 				break
 		if not matched.is_empty():
 			bone_map.set_skeleton_bone_name(profile_name, matched)
+			_hero_actual_bones[String(profile_name)] = matched
 			mapped += 1
 		elif profile_name in REQUIRED_PROFILE_BONES:
 			missing.append(profile_name)
@@ -341,10 +347,10 @@ func _rewrite_bone_track_paths(animation: Animation, target_skeleton_path: Strin
 		if profile_role.is_empty() or not HERO_BONE_ALIASES.has(profile_role):
 			push_warning("Skipping animation track with unmapped humanoid bone: " + source_bone)
 			continue
-		var aliases: Array = HERO_BONE_ALIASES[profile_role]
-		if aliases.is_empty():
+		var hero_bone := String(_hero_actual_bones.get(profile_role, ""))
+		if hero_bone.is_empty():
+			push_warning("Hero rig has no actual target bone for humanoid role: " + profile_role)
 			continue
-		var hero_bone := String(aliases[0])
 		animation.track_set_path(track_index, NodePath(target_skeleton_path + ":" + hero_bone))
 
 func _strip_horizontal_root_motion(animation: Animation) -> void:
