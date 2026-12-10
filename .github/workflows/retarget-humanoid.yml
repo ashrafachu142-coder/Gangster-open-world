@@ -2,15 +2,6 @@ name: Generate humanoid animations
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/retarget-humanoid.yml'
-      - 'project.godot'
-      - 'scripts/setup_humanoid_retarget.gd'
-      - 'addons/retarget_ci/**'
-      - 'assets/models/candidates/realistic-man-test.glb'
-      - 'assets/animations/mixamo/**'
 
 permissions:
   contents: write
