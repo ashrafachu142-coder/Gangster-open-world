@@ -55,8 +55,26 @@ func _preload_models() -> void:
 	_tea_scene = load("res://assets/models/tea_stall.glb")
 	_npc_scene = load("res://scenes/npc.tscn")
 	var bazaar_path := "res://assets/models/indian_bazaar/market_district.glb"
-	if ResourceLoader.exists(bazaar_path):
-		_indian_bazaar_scene = load(bazaar_path) as PackedScene
+	if FileAccess.file_exists(bazaar_path):
+		# Load the GLB through Godot's GLTFDocument parser instead of ResourceLoader.
+		# This avoids depending on a stale/invalid editor-generated .import remap cache.
+		var gltf_document := GLTFDocument.new()
+		var gltf_state := GLTFState.new()
+		var gltf_error: Error = gltf_document.append_from_file(bazaar_path, gltf_state)
+		if gltf_error == OK:
+			var district_root: Node = gltf_document.generate_scene(gltf_state)
+			if district_root != null:
+				var packed_district := PackedScene.new()
+				var pack_error: Error = packed_district.pack(district_root)
+				if pack_error == OK:
+					_indian_bazaar_scene = packed_district
+				else:
+					push_warning("Indian bazaar GLB parsed, but packing failed (error %d)." % pack_error)
+				district_root.free()
+			else:
+				push_warning("Indian bazaar GLB parsed but generated no scene; retaining generated city blocks.")
+		else:
+			push_warning("Indian bazaar GLB direct parse failed (error %d); retaining generated city blocks." % gltf_error)
 
 
 func _load_optional_texture(path: String) -> Texture2D:
@@ -353,7 +371,7 @@ func _spawn_indian_bazaar_district(parent: Node3D, center: Vector3) -> void:
 func _add_bazaar_mesh_collisions(node: Node, collision_body: StaticBody3D) -> void:
 	for child in node.get_children():
 		if child is MeshInstance3D and child.mesh != null:
-			var shape := child.mesh.create_trimesh_shape()
+			var shape: Shape3D = child.mesh.create_trimesh_shape()
 			if shape != null:
 				var collision := CollisionShape3D.new()
 				collision.shape = shape
