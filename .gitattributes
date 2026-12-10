@@ -1,1 +1,2 @@
 assets/models/candidates/realistic-man-test.glb filter=lfs diff=lfs merge=lfs -text
+assets/models/indian_bazaar/realistic_city_scene.glb filter=lfs diff=lfs merge=lfs -text
