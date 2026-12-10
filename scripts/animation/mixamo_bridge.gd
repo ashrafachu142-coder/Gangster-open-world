@@ -1,7 +1,7 @@
 extends Node
 class_name MixamoBridge
-## Loads the downloaded Mixamo FBX clips and redirects their humanoid bone tracks
-## onto the existing hero Skeleton3D. The player's procedural animation remains fallback.
+## Runtime Mixamo FBX retargeter. Matches source bone names to the active hero skeleton
+## and fails safely to the player's procedural animation when a clip cannot be mapped.
 
 @export var hero_path: NodePath = NodePath("../HeroModel")
 
@@ -13,29 +13,29 @@ const CLIPS := {
 	"jump": "res://assets/animations/mixamo/Jumping.fbx"
 }
 
-const BONE_MAP := {
-	"Hips": "root.x",
-	"Spine": "spine_01.x",
-	"Spine1": "spine_02.x",
-	"Spine2": "spine_03.x",
-	"Neck": "neck.x",
-	"Head": "head.x",
-	"LeftShoulder": "shoulder.l",
-	"LeftArm": "arm_stretch.l",
-	"LeftForeArm": "forearm_stretch.l",
-	"LeftHand": "hand.l",
-	"RightShoulder": "shoulder.r",
-	"RightArm": "arm_stretch.r",
-	"RightForeArm": "forearm_stretch.r",
-	"RightHand": "hand.r",
-	"LeftUpLeg": "thigh_stretch.l",
-	"LeftLeg": "leg_stretch.l",
-	"LeftFoot": "foot.l",
-	"LeftToeBase": "toes_01.l",
-	"RightUpLeg": "thigh_stretch.r",
-	"RightLeg": "leg_stretch.r",
-	"RightFoot": "foot.r",
-	"RightToeBase": "toes_01.r"
+const BONE_ALIASES := {
+	"Hips": ["hips", "hip", "pelvis", "root"],
+	"Spine": ["spine", "spine1", "spine01"],
+	"Spine1": ["spine1", "spine2", "spine02"],
+	"Spine2": ["spine2", "spine3", "spine03", "chest"],
+	"Neck": ["neck"],
+	"Head": ["head"],
+	"LeftShoulder": ["leftshoulder", "shoulderl"],
+	"LeftArm": ["leftarm", "leftupperarm", "upperarml"],
+	"LeftForeArm": ["leftforearm", "leftlowerarm", "forearml"],
+	"LeftHand": ["lefthand", "handl"],
+	"RightShoulder": ["rightshoulder", "shoulderr"],
+	"RightArm": ["rightarm", "rightupperarm", "upperarmr"],
+	"RightForeArm": ["rightforearm", "rightlowerarm", "forearmr"],
+	"RightHand": ["righthand", "handr"],
+	"LeftUpLeg": ["leftupleg", "leftthigh", "thighl"],
+	"LeftLeg": ["leftleg", "leftcalf", "leftlowerleg", "legl"],
+	"LeftFoot": ["leftfoot", "footl"],
+	"LeftToeBase": ["lefttoebase", "lefttoes", "toesl"],
+	"RightUpLeg": ["rightupleg", "rightthigh", "thighr"],
+	"RightLeg": ["rightleg", "rightcalf", "rightlowerleg", "legr"],
+	"RightFoot": ["rightfoot", "footr"],
+	"RightToeBase": ["righttoebase", "righttoes", "toesr"]
 }
 
 var target_skeleton: Skeleton3D
@@ -43,17 +43,22 @@ var animation_player: AnimationPlayer
 var loaded_clips: Dictionary = {}
 var current_clip := ""
 var _target_library: AnimationLibrary
+var _target_bones: Dictionary = {}
 
 
 func _ready() -> void:
 	var hero := get_node_or_null(hero_path)
 	if hero == null:
-		push_error("MixamoBridge: HeroModel not found at " + str(hero_path))
+		push_warning("MixamoBridge: HeroModel missing; procedural animation will be used.")
 		return
 	target_skeleton = _find_skeleton(hero)
 	if target_skeleton == null:
-		push_error("MixamoBridge: no Skeleton3D found under HeroModel")
+		push_warning("MixamoBridge: no Skeleton3D under HeroModel; procedural animation will be used.")
 		return
+
+	for i in range(target_skeleton.get_bone_count()):
+		var bone_name := String(target_skeleton.get_bone_name(i))
+		_target_bones[_normalize_bone(bone_name)] = bone_name
 
 	animation_player = AnimationPlayer.new()
 	animation_player.name = "RetargetedMixamoPlayer"
@@ -62,6 +67,16 @@ func _ready() -> void:
 	_target_library = AnimationLibrary.new()
 	animation_player.add_animation_library("", _target_library)
 	_load_clips()
+	print("MixamoBridge summary: ", loaded_clips.keys(), " / ", CLIPS.keys().size(), " clips")
+
+
+func _normalize_bone(value: String) -> String:
+	var result := value.to_lower()
+	result = result.replace("mixamorig:", "").replace("mixamorig_", "")
+	result = result.replace("mixamorig", "")
+	for token in ["_", "-", ".", " ", ":", "|"]:
+		result = result.replace(token, "")
+	return result
 
 
 func _find_skeleton(node: Node) -> Skeleton3D:
@@ -81,11 +96,27 @@ func _find_animation_players(node: Node, output: Array[AnimationPlayer]) -> void
 		_find_animation_players(child, output)
 
 
+func _find_target_bone(source_bone: String) -> String:
+	var normalized := _normalize_bone(source_bone)
+	if _target_bones.has(normalized):
+		return String(_target_bones[normalized])
+	var aliases: Array = BONE_ALIASES.get(source_bone, [])
+	for alias in aliases:
+		var key := _normalize_bone(String(alias))
+		if _target_bones.has(key):
+			return String(_target_bones[key])
+	return ""
+
+
 func _load_clips() -> void:
 	for clip_key in CLIPS:
-		var packed := load(CLIPS[clip_key]) as PackedScene
+		var clip_path := String(CLIPS[clip_key])
+		if not ResourceLoader.exists(clip_path):
+			push_warning("MixamoBridge: missing animation file: " + clip_path)
+			continue
+		var packed := load(clip_path) as PackedScene
 		if packed == null:
-			push_warning("MixamoBridge: FBX did not import as a PackedScene: " + CLIPS[clip_key])
+			push_warning("MixamoBridge: FBX import is not a PackedScene: " + clip_path)
 			continue
 
 		var source_root := packed.instantiate()
@@ -101,13 +132,18 @@ func _load_clips() -> void:
 					continue
 				for animation_name in source_library.get_animation_list():
 					var source_animation := source_library.get_animation(animation_name)
+					if source_animation == null:
+						continue
 					var converted := _retarget_animation(source_animation)
 					if converted == null:
 						continue
 					var final_name := String(clip_key)
 					if _target_library.has_animation(final_name):
 						final_name += "_" + String(animation_name)
-					_target_library.add_animation(final_name, converted)
+					var add_error := _target_library.add_animation(final_name, converted)
+					if add_error != OK:
+						push_warning("MixamoBridge: could not add clip " + final_name)
+						continue
 					loaded_clips[String(clip_key)] = final_name
 					added_for_clip = true
 					break
@@ -118,9 +154,7 @@ func _load_clips() -> void:
 
 		source_root.queue_free()
 		if not added_for_clip:
-			push_warning("MixamoBridge: no usable bone animation found in " + String(clip_key))
-
-	print("MixamoBridge loaded clips: ", loaded_clips.keys())
+			push_warning("MixamoBridge: no matching skeleton tracks in " + String(clip_key))
 
 
 func _retarget_animation(source: Animation) -> Animation:
@@ -130,32 +164,24 @@ func _retarget_animation(source: Animation) -> Animation:
 
 	for track_index in range(converted.get_track_count()):
 		var original_path: NodePath = converted.track_get_path(track_index)
-		var original_text := String(original_path)
-		var matched_source := ""
-
-		for source_bone in BONE_MAP:
-			var lower_path := original_text.to_lower()
-			var lower_bone := String(source_bone).to_lower()
-			var is_bone_track := lower_path.ends_with(":mixamorig_" + lower_bone) or lower_path.ends_with(":mixamorig:" + lower_bone) or lower_path.ends_with(":" + lower_bone)
-			if is_bone_track:
-				matched_source = String(source_bone)
-				break
-
-		if matched_source.is_empty():
+		if original_path.get_subname_count() == 0:
 			continue
-
-		var target_bone := String(BONE_MAP[matched_source])
-		if target_skeleton.find_bone(target_bone) < 0:
+		var source_bone := String(original_path.get_subname(original_path.get_subname_count() - 1))
+		var source_leaf := source_bone
+		if source_leaf.contains(":"):
+			source_leaf = source_leaf.get_slice(":", source_leaf.get_slice_count(":") - 1)
+		if source_leaf.contains("_"):
+			var parts := source_leaf.split("_")
+			if parts.size() > 1 and parts[0].to_lower() == "mixamorig":
+				source_leaf = parts[1]
+		var target_bone := _find_target_bone(source_leaf)
+		if target_bone.is_empty():
 			continue
-
-		# AnimationPlayer's root is this bridge node; preserve the bone track
-		# type and animation keys, changing only its Skeleton3D:Bone target.
 		converted.track_set_path(track_index, NodePath(String(target_path) + ":" + target_bone))
 		converted_tracks += 1
 
 	if converted_tracks == 0:
 		return null
-	print("MixamoBridge: retargeted ", converted_tracks, " tracks")
 	return converted
 
 
@@ -175,9 +201,7 @@ func update_movement(speed: float, sprinting: bool, jumping: bool) -> bool:
 		desired = "jump"
 	elif speed > 0.35:
 		desired = "run" if sprinting and loaded_clips.has("run") else "walk"
-	if not loaded_clips.has(desired):
-		return false
-	if not play_clip(desired):
+	if not loaded_clips.has(desired) or not play_clip(desired):
 		return false
 	if desired == "walk":
 		animation_player.speed_scale = clampf(speed / 4.8, 0.75, 1.4)
