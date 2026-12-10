@@ -22,7 +22,7 @@ const SOURCE_BONES := [
 ]
 
 const BONE_ALIASES := {
-	"Hips": ["hips", "hip", "pelvis", "root"],
+	"Hips": ["hips", "hip", "pelvis", "root", "root.x"],
 	"Spine": ["spine", "spine01", "spine_01.x"],
 	"Spine1": ["spine1", "spine02", "spine_02.x"],
 	"Spine2": ["spine2", "spine03", "chest", "upperchest", "spine_03.x"],
