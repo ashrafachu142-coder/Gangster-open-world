@@ -648,7 +648,7 @@ func _spawn_streetlights_and_props(root: Node3D) -> void:
 	]
 	if _indian_bazaar_scene == null:
 		for st in stall_spots:
-				if _tea_scene:
+			if _tea_scene:
 				var stall := _tea_scene.instantiate()
 				stall.position = st["pos"]
 				stall.rotation.y = st["rot"]
