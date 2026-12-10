@@ -16,6 +16,7 @@ var _yaw: float = 0.0
 var _pitch: float = -0.12
 var _orbit_angle: float = 0.4
 var _dragging: bool = false
+var _look_touch_index: int = -1
 
 
 func _ready() -> void:
@@ -36,6 +37,21 @@ func apply_look_delta(dx: float, dy: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not GameState.is_playing or GameState.is_paused:
 		return
+
+	# On Android, reserve the left side for the movement joystick and use
+	# right-side finger drags for camera look. UI buttons consume their own touches.
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		var view_width := get_viewport().get_visible_rect().size.x
+		if touch.pressed and _look_touch_index == -1 and touch.position.x >= view_width * 0.42:
+			_look_touch_index = touch.index
+		elif not touch.pressed and touch.index == _look_touch_index:
+			_look_touch_index = -1
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if drag.index == _look_touch_index:
+			apply_look_delta(drag.relative.x, drag.relative.y)
+			return
 
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
