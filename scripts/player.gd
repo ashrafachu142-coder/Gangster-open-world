@@ -82,13 +82,14 @@ func _cache_skeletal_animations() -> void:
 	else:
 		# Fallback to the editor-generated library or animations embedded in the GLB.
 		var preferred_player := visual_root.find_child("MixamoAnimationPlayer", true, false)
-		if preferred_player is AnimationPlayer:
+		if preferred_player is AnimationPlayer and not (preferred_player as AnimationPlayer).get_animation_list().is_empty():
 			_skeletal_player = preferred_player as AnimationPlayer
 		else:
+			# Ignore empty placeholder players and search the imported GLB for real clips.
 			var players: Array[Node] = []
 			_collect_animation_players(visual_root, players)
 			for candidate in players:
-				if candidate is AnimationPlayer:
+				if candidate is AnimationPlayer and not (candidate as AnimationPlayer).get_animation_list().is_empty():
 					_skeletal_player = candidate as AnimationPlayer
 					break
 	if _skeletal_player == null:
