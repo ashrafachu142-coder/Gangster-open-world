@@ -34,6 +34,10 @@ jobs:
           sudo install -m 0755 Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
           godot --version
 
+      - name: Warm Godot import cache before the opt-in editor plugin runs
+        shell: bash
+        run: godot --headless --editor --path "$GITHUB_WORKSPACE" --import
+
       - name: Run native importer retarget pipeline
         shell: bash
         env:
