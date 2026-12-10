@@ -157,33 +157,84 @@ func _load_clips() -> void:
 			push_warning("MixamoBridge: no matching skeleton tracks in " + String(clip_key))
 
 
+func _normalize_bone_name(value: String) -> String:
+	var result := value.to_lower().replace("mixamorig:", "").replace("mixamorig_", "")
+	for character in ["_", ".", ":", " ", "-", "/"]:
+		result = result.replace(character, "")
+	return result
+
+
+func _resolve_target_bone(source_bone: String) -> String:
+	var preferred := String(BONE_MAP[source_bone])
+	if target_skeleton.find_bone(preferred) >= 0:
+		return preferred
+	var aliases := {
+		"Hips": ["hips", "pelvis", "root"],
+		"Spine": ["spine", "spine1", "spine01"],
+		"Spine1": ["spine1", "spine2", "chest", "spine02"],
+		"Spine2": ["spine2", "spine3", "upperchest", "spine03"],
+		"Neck": ["neck"], "Head": ["head"],
+		"LeftShoulder": ["leftshoulder", "shoulderl"],
+		"LeftArm": ["leftarm", "leftupperarm", "armstretchl"],
+		"LeftForeArm": ["leftforearm", "leftlowerarm", "forearmstretchl"],
+		"LeftHand": ["lefthand", "handl"],
+		"RightShoulder": ["rightshoulder", "shoulderr"],
+		"RightArm": ["rightarm", "rightupperarm", "armstretchr"],
+		"RightForeArm": ["rightforearm", "rightlowerarm", "forearmstretchr"],
+		"RightHand": ["righthand", "handr"],
+		"LeftUpLeg": ["leftupleg", "leftthigh", "thighstretchl"],
+		"LeftLeg": ["leftleg", "leftcalf", "leftlowerleg", "legstretchl"],
+		"LeftFoot": ["leftfoot", "footl"], "LeftToeBase": ["lefttoebase", "lefttoes", "toes01l"],
+		"RightUpLeg": ["rightupleg", "rightthigh", "thighstretchr"],
+		"RightLeg": ["rightleg", "rightcalf", "rightlowerleg", "legstretchr"],
+		"RightFoot": ["rightfoot", "footr"], "RightToeBase": ["righttoebase", "righttoes", "toes01r"]
+	}
+	var normalized_names: Dictionary = {}
+	for i in range(target_skeleton.get_bone_count()):
+		var actual := String(target_skeleton.get_bone_name(i))
+		normalized_names[_normalize_bone_name(actual)] = actual
+	for alias in aliases.get(source_bone, []):
+		var key := _normalize_bone_name(String(alias))
+		if normalized_names.has(key):
+			return String(normalized_names[key])
+	return ""
+
+
 func _retarget_animation(source: Animation) -> Animation:
 	var converted := source.duplicate(true) as Animation
 	var target_path := get_path_to(target_skeleton)
 	var converted_tracks := 0
+	var skipped_bones: Array[String] = []
 
 	for track_index in range(converted.get_track_count()):
 		var original_path: NodePath = converted.track_get_path(track_index)
-		if original_path.get_subname_count() == 0:
+		var normalized_path := _normalize_bone_name(String(original_path))
+		var final_subname := ""
+		if original_path.get_subname_count() > 0:
+			final_subname = _normalize_bone_name(String(original_path.get_subname(original_path.get_subname_count() - 1)))
+		var matched_source := ""
+		for source_bone in BONE_MAP:
+			var token := _normalize_bone_name(String(source_bone))
+			if normalized_path.ends_with("mixamorig" + token) or normalized_path.ends_with(token) or final_subname.ends_with(token):
+				matched_source = String(source_bone)
+				break
+		if matched_source.is_empty():
 			continue
-		var source_bone := String(original_path.get_subname(original_path.get_subname_count() - 1))
-		var source_leaf := source_bone
-		if source_leaf.contains(":"):
-			source_leaf = source_leaf.get_slice(":", source_leaf.get_slice_count(":") - 1)
-		if source_leaf.contains("_"):
-			var parts := source_leaf.split("_")
-			if parts.size() > 1 and parts[0].to_lower() == "mixamorig":
-				source_leaf = parts[1]
-		var target_bone := _find_target_bone(source_leaf)
+		var target_bone := _resolve_target_bone(matched_source)
 		if target_bone.is_empty():
+			if not skipped_bones.has(matched_source):
+				skipped_bones.append(matched_source)
 			continue
 		converted.track_set_path(track_index, NodePath(String(target_path) + ":" + target_bone))
 		converted_tracks += 1
 
 	if converted_tracks == 0:
 		return null
+	if converted_tracks < 12:
+		push_warning("MixamoBridge: only %d tracks mapped; missing target roles: %s" % [converted_tracks, ", ".join(skipped_bones)])
+	else:
+		print("MixamoBridge: retargeted ", converted_tracks, " tracks.")
 	return converted
-
 
 func play_clip(clip_key: String) -> bool:
 	if animation_player == null or not loaded_clips.has(clip_key):
