@@ -4,7 +4,7 @@ extends EditorScript
 ## Uses separate BoneMaps for the existing custom hero rig and Mixamo FBX source rigs.
 ## Run from the Script editor: File > Run.
 
-const HERO_SOURCE := "res://assets/models/hero.glb"
+const HERO_SOURCE := "res://assets/models/candidates/realistic-man-test.glb"
 const CLIPS := {
 	"idle": "res://assets/animations/mixamo/Idle.fbx",
 	"start_walk": "res://assets/animations/mixamo/Start Walking.fbx",
