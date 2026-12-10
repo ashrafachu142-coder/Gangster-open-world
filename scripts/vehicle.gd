@@ -58,7 +58,7 @@ func set_occupied(occ: bool) -> void:
 	_occupied = occ
 	if _engine_player:
 		if occ:
-			if not _engine_player.playing:
+			if _engine_player.stream != null and not _engine_player.playing:
 				_engine_player.play()
 		else:
 			_engine_player.stop()
@@ -128,6 +128,8 @@ func _spawn_model() -> void:
 			_wheel_rr_spin = _model_root.find_child("WheelRR_Spin", true, false)
 
 		_apply_tint_and_collect_taillights(_model_root)
+	else:
+		push_error("Vehicle model failed to load: " + path)
 
 
 func _apply_tint_and_collect_taillights(node: Node) -> void:
@@ -288,6 +290,6 @@ func _physics_process(delta: float) -> void:
 		bm.emission_energy_multiplier = brake_glow
 
 	# Engine sound pitch
-	if _occupied and _engine_player:
+	if _occupied and _engine_player and _engine_player.stream != null:
 		var speed_ratio := clampf(absf(_speed) / max_forward_speed, 0.0, 1.0)
 		_engine_player.pitch_scale = lerpf(0.75, 1.95, speed_ratio)
