@@ -353,7 +353,7 @@ func _spawn_indian_bazaar_district(parent: Node3D, center: Vector3) -> void:
 func _add_bazaar_mesh_collisions(node: Node, collision_body: StaticBody3D) -> void:
 	for child in node.get_children():
 		if child is MeshInstance3D and child.mesh != null:
-			var shape := child.mesh.create_trimesh_shape()
+			var shape: Shape3D = child.mesh.create_trimesh_shape()
 			if shape != null:
 				var collision := CollisionShape3D.new()
 				collision.shape = shape
