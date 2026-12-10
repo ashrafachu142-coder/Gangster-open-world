@@ -31,6 +31,7 @@ var _last_step_half: int = -1
 var _facing_yaw: float = 0.0
 var _in_vehicle: bool = false
 var _camera_rig: Node3D = null
+var _mixamo_bridge: MixamoBridge = null
 var _skeletal_player: AnimationPlayer = null
 var _skeletal_clips: Dictionary = {}
 var _last_skeletal_state: String = ""
@@ -40,6 +41,7 @@ var _biped_base_rotations: Dictionary = {}
 func _ready() -> void:
 	GameState.player = self
 	_cache_bones()
+	_mixamo_bridge = get_node_or_null("MixamoBridge") as MixamoBridge
 	_cache_skeletal_animations()
 	_cache_biped_skeleton()
 
@@ -100,6 +102,9 @@ func _collect_animation_players(root: Node, output: Array[Node]) -> void:
 
 
 func _play_skeletal_animation(horiz_speed: float, is_sprinting: bool) -> bool:
+	# Runtime Mixamo bridge loads and retargets the five FBX clips onto the active 184MB hero rig.
+	if is_instance_valid(_mixamo_bridge) and _mixamo_bridge.update_movement(horiz_speed, is_sprinting, not is_on_floor()):
+		return true
 	# Prefer the native-importer retargeted clips. Procedural animation remains the
 	# safe fallback until the editor setup script has generated the library.
 	if _skeletal_player == null or _skeletal_clips.is_empty():
