@@ -9,6 +9,8 @@ extends CharacterBody3D
 @export var jump_velocity: float = 6.4
 @export var gravity: float = 18.0
 @export var turn_speed: float = 12.0
+@export_range(0.0, 0.3, 0.01) var jump_buffer_seconds: float = 0.14
+@export_range(0.0, 0.3, 0.01) var coyote_time_seconds: float = 0.12
 # Godot humanoid retarget reference pose faces +Z; the controller moves forward along -Z.
 @export var model_forward_offset: float = PI
 
@@ -37,11 +39,18 @@ var _last_skeletal_state: String = ""
 var _biped_skeleton: Skeleton3D = null
 var _biped_bones: Dictionary = {}
 var _biped_base_rotations: Dictionary = {}
+var _jump_buffer_left: float = 0.0
+var _coyote_left: float = 0.0
+
 func _ready() -> void:
 	GameState.player = self
+	floor_snap_length = 0.28
+	floor_max_angle = deg_to_rad(48.0)
+	floor_stop_on_slope = true
 	_cache_bones()
 	_cache_skeletal_animations()
 	_cache_biped_skeleton()
+	print("Nallur player ready | hero scene: ", visual_root.scene_file_path if visual_root.scene_file_path != "" else visual_root.name)
 
 
 func _cache_bones() -> void:
@@ -65,17 +74,23 @@ func _cache_skeletal_animations() -> void:
 	# Prefer real skeleton animation when present; retain the legacy node animation as fallback.
 	if not is_instance_valid(visual_root):
 		return
-	# Prefer the dedicated retargeted library over any clips embedded in the GLB.
-	var preferred_player := visual_root.find_child("MixamoAnimationPlayer", true, false)
-	if preferred_player is AnimationPlayer:
-		_skeletal_player = preferred_player as AnimationPlayer
+	# Prefer the runtime Mixamo retargeter. It loads the five supplied FBX clips
+	# and maps their Mixamo bone tracks onto this exact HeroModel skeleton.
+	var runtime_player := find_child("RetargetedMixamoPlayer", true, false)
+	if runtime_player is AnimationPlayer and not (runtime_player as AnimationPlayer).get_animation_list().is_empty():
+		_skeletal_player = runtime_player as AnimationPlayer
 	else:
-		var players: Array[Node] = []
-		_collect_animation_players(visual_root, players)
-		for candidate in players:
-			if candidate is AnimationPlayer:
-				_skeletal_player = candidate as AnimationPlayer
-				break
+		# Fallback to the editor-generated library or animations embedded in the GLB.
+		var preferred_player := visual_root.find_child("MixamoAnimationPlayer", true, false)
+		if preferred_player is AnimationPlayer:
+			_skeletal_player = preferred_player as AnimationPlayer
+		else:
+			var players: Array[Node] = []
+			_collect_animation_players(visual_root, players)
+			for candidate in players:
+				if candidate is AnimationPlayer:
+					_skeletal_player = candidate as AnimationPlayer
+					break
 	if _skeletal_player == null:
 		return
 	for clip_name in _skeletal_player.get_animation_list():
@@ -175,13 +190,29 @@ func _physics_process(delta: float) -> void:
 			global_position = GameState.active_vehicle.global_position
 		return
 
-	# Gravity
-	if not is_on_floor():
-		velocity.y -= gravity * delta
+	# Buffered jump + coyote time (responsive third-person controller behaviour).
+	# A short input buffer lets a jump pressed just before landing trigger on touchdown.
+	# Coyote time permits a jump just after stepping off a ledge.
+	var grounded_before_move := is_on_floor()
+	if grounded_before_move:
+		_coyote_left = coyote_time_seconds
 	else:
-		if Input.is_action_just_pressed("jump"):
-			velocity.y = jump_velocity
-			GameState.play_sfx("jump")
+		_coyote_left = maxf(_coyote_left - delta, 0.0)
+
+	if Input.is_action_just_pressed("jump"):
+		_jump_buffer_left = jump_buffer_seconds
+	else:
+		_jump_buffer_left = maxf(_jump_buffer_left - delta, 0.0)
+
+	if _jump_buffer_left > 0.0 and _coyote_left > 0.0:
+		velocity.y = jump_velocity
+		_jump_buffer_left = 0.0
+		_coyote_left = 0.0
+		GameState.play_sfx("jump")
+	elif not grounded_before:
+		velocity.y -= gravity * delta
+	elif velocity.y < 0.0:
+		velocity.y = 0.0
 
 	# Camera-relative movement input
 	var raw_x := Input.get_axis("move_left", "move_right")
