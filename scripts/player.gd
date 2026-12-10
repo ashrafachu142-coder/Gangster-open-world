@@ -290,25 +290,31 @@ func _cache_biped_skeleton() -> void:
 	# Exact-name mapping first: substring matching previously risked assigning
 	# Spine1/Spine2 to the wrong role and silently skipping limbs.
 	var aliases := {
-		"Bip01 Spine": ["spine_01.x", "bip01 spine", "spine"],
-		"Bip01 Spine1": ["spine_02.x", "spine_03.x", "bip01 spine1", "spine1"],
-		"Bip01 Head": ["head.x", "bip01 head", "head"],
-		"Bip01 L UpperArm": ["arm_stretch.l", "bip01 l upperarm", "leftupperarm", "upperarm_l"],
-		"Bip01 R UpperArm": ["arm_stretch.r", "bip01 r upperarm", "rightupperarm", "upperarm_r"],
-		"Bip01 L Forearm": ["forearm_stretch.l", "bip01 l forearm", "leftforearm", "lowerarm_l"],
-		"Bip01 R Forearm": ["forearm_stretch.r", "bip01 r forearm", "rightforearm", "lowerarm_r"],
-		"Bip01 L Thigh": ["thigh_stretch.l", "bip01 l thigh", "leftthigh", "thigh_l"],
-		"Bip01 R Thigh": ["thigh_stretch.r", "bip01 r thigh", "rightthigh", "thigh_r"],
-		"Bip01 L Calf": ["leg_stretch.l", "bip01 l calf", "leftcalf", "calf_l"],
-		"Bip01 R Calf": ["leg_stretch.r", "bip01 r calf", "rightcalf", "calf_r"]
+		"Bip01 Spine": ["spine", "spine_01.x"],
+		"Bip01 Spine1": ["spine1", "spine2", "spine_02.x", "spine_03.x"],
+		"Bip01 Head": ["head", "head.x"],
+		"Bip01 L UpperArm": ["leftarm", "leftupperarm", "arm_stretch.l"],
+		"Bip01 R UpperArm": ["rightarm", "rightupperarm", "arm_stretch.r"],
+		"Bip01 L Forearm": ["leftforearm", "leftlowerarm", "forearm_stretch.l"],
+		"Bip01 R Forearm": ["rightforearm", "rightlowerarm", "forearm_stretch.r"],
+		"Bip01 L Thigh": ["leftupleg", "leftthigh", "thigh_stretch.l"],
+		"Bip01 R Thigh": ["rightupleg", "rightthigh", "thigh_stretch.r"],
+		"Bip01 L Calf": ["leftleg", "leftcalf", "leftlowerleg", "leg_stretch.l"],
+		"Bip01 R Calf": ["rightleg", "rightcalf", "rightlowerleg", "leg_stretch.r"]
 	}
 	var names_to_indices: Dictionary = {}
 	for i in range(_biped_skeleton.get_bone_count()):
-		names_to_indices[String(_biped_skeleton.get_bone_name(i)).to_lower().strip_edges()] = i
+		var normalized_name := String(_biped_skeleton.get_bone_name(i)).to_lower()
+		for token in ["mixamorig:", "mixamorig_", "mixamorig", "_", "-", ".", " ", ":", "|"]:
+			normalized_name = normalized_name.replace(token, "")
+		names_to_indices[normalized_name] = i
 	for role in aliases:
 		for alias in aliases[role]:
-			if names_to_indices.has(alias):
-				_biped_bones[role] = names_to_indices[alias]
+			var normalized_alias := String(alias).to_lower()
+			for token in ["mixamorig:", "mixamorig_", "mixamorig", "_", "-", ".", " ", ":", "|"]:
+				normalized_alias = normalized_alias.replace(token, "")
+			if names_to_indices.has(normalized_alias):
+				_biped_bones[role] = names_to_indices[normalized_alias]
 				break
 	print("Hero procedural bone map: ", _biped_bones)
 	_biped_base_rotations.clear()
