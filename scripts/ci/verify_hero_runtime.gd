@@ -10,7 +10,7 @@ func _fail(message: String) -> void:
 	push_error("HERO RUNTIME TEST FAIL: " + message)
 	quit(1)
 
-func _check_clip(bridge: Node, player: AnimationPlayer, speed: float, sprinting: bool, jumping: bool, expected: String) -> bool:
+func _check_clip(bridge: MixamoBridge, player: AnimationPlayer, speed: float, sprinting: bool, jumping: bool, expected: String) -> bool:
 	if not bridge.update_movement(speed, sprinting, jumping):
 		_fail("Bridge rejected requested state: " + expected)
 		return false
@@ -35,7 +35,7 @@ func _run() -> void:
 	await process_frame
 	player.set_physics_process(false)
 
-	var bridge := player.get_node_or_null("MixamoBridge")
+	var bridge := player.get_node_or_null("MixamoBridge") as MixamoBridge
 	if bridge == null or not bridge.is_ready():
 		_fail("MixamoBridge missing or not ready")
 		return
