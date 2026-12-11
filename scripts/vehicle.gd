@@ -1,23 +1,29 @@
-extends CharacterBody3D
-## Drivable Indian urban vehicles (Sedan, Motorcycle, Auto-Rickshaw) with acceleration, braking, reverse, steering, suspension tilt, wheel spin, lights, and horn.
+extends RigidBody3D
+## Four-point raycast suspension and tire-force controller for the player-driven Nallur vehicles.
+## Keeps the public interaction API used by Player, HUD, GameState and FollowCamera.
 
 @export_enum("sedan", "motorcycle", "rickshaw") var vehicle_type: String = "sedan"
 @export var display_name: String = "Nallur Sedan"
 @export var body_tint: Color = Color(0.14, 0.36, 0.52)
 
-var max_forward_speed: float = 24.0
-var max_reverse_speed: float = 8.0
-var engine_accel: float = 12.5
-var brake_decel: float = 24.0
-var coast_decel: float = 5.5
-var steer_speed_rad: float = 2.1
+@export var sedan_mass: float = 1250.0
+@export var suspension_rest: float = 0.24
+@export var suspension_travel: float = 0.22
+@export var spring_stiffness: float = 72000.0
+@export var spring_damping: float = 8200.0
+@export var tire_radius: float = 0.32
+@export var tire_grip: float = 1.12
+@export var lateral_damping: float = 1850.0
+@export var engine_force_max: float = 8200.0
+@export var brake_force_max: float = 19000.0
+@export var max_forward_speed: float = 29.0
+@export var max_reverse_speed: float = 8.0
+@export var max_steer_angle: float = 0.48
 
 var _speed: float = 0.0
 var _steer_angle: float = 0.0
 var _wheel_spin: float = 0.0
 var _occupied: bool = false
-var _gravity: float = 18.0
-
 var _model_root: Node3D
 var _body_node: Node3D
 var _wheel_fl: Node3D
@@ -29,15 +35,19 @@ var _wheel_rr_spin: Node3D
 var _moto_steer: Node3D
 var _moto_wf: Node3D
 var _moto_wr: Node3D
-
+var _wheel_rays: Array[RayCast3D] = []
+var _wheel_local_points: Array[Vector3] = []
+var _wheel_loads: Array[float] = []
 var _headlights: Array[SpotLight3D] = []
 var _brake_mats: Array[StandardMaterial3D] = []
 var _engine_player: AudioStreamPlayer3D
+var _gravity: float = 18.0
 
 
 func _ready() -> void:
-	GameState.vehicles.append(self)
 	_configure_stats()
+	_create_suspension_rays()
+	GameState.vehicles.append(self)
 	_spawn_model()
 	_setup_lights_and_audio()
 
@@ -66,37 +76,76 @@ func set_occupied(occ: bool) -> void:
 
 
 func _configure_stats() -> void:
-	var col := $CollisionShape3D
+	var col := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if col == null:
+		push_error("Vehicle requires CollisionShape3D.")
+		return
 	var box := BoxShape3D.new()
+	mass = sedan_mass
+	linear_damp = 0.16
+	angular_damp = 1.9
+	can_sleep = false
+	continuous_cd = true
+	center_of_mass_mode = 1
+	center_of_mass = Vector3(0.0, 0.43, 0.0)
 	match vehicle_type:
 		"motorcycle":
 			display_name = "Street Motorcycle"
+			mass = 230.0
 			max_forward_speed = 27.0
 			max_reverse_speed = 4.0
-			engine_accel = 15.0
-			brake_decel = 26.0
-			steer_speed_rad = 2.5
-			box.size = Vector3(0.75, 1.15, 2.05)
-			col.position = Vector3(0, 0.58, 0)
+			engine_force_max = 3600.0
+			brake_force_max = 6200.0
+			max_steer_angle = 0.55
+			tire_radius = 0.28
+			spring_stiffness = 26000.0
+			spring_damping = 3200.0
+			box.size = Vector3(0.72, 1.05, 2.0)
+			col.position = Vector3(0, 0.60, 0)
 		"rickshaw":
 			display_name = "Nallur Auto-Rickshaw"
-			max_forward_speed = 18.5
-			max_reverse_speed = 6.0
-			engine_accel = 10.5
-			brake_decel = 22.0
-			steer_speed_rad = 2.4
-			box.size = Vector3(1.32, 1.75, 2.40)
-			col.position = Vector3(0, 0.88, 0)
+			mass = 520.0
+			max_forward_speed = 19.0
+			max_reverse_speed = 5.5
+			engine_force_max = 4300.0
+			brake_force_max = 8500.0
+			max_steer_angle = 0.50
+			tire_radius = 0.27
+			spring_stiffness = 39000.0
+			spring_damping = 4800.0
+			box.size = Vector3(1.30, 1.45, 2.55)
+			col.position = Vector3(0, 0.73, 0)
 		_:
-			display_name = "Indian Compact Sedan"
-			max_forward_speed = 24.5
-			max_reverse_speed = 8.0
-			engine_accel = 12.0
-			brake_decel = 25.0
-			steer_speed_rad = 2.0
-			box.size = Vector3(1.82, 1.35, 4.20)
-			col.position = Vector3(0, 0.68, 0)
+			display_name = "Mercedes-AMG GT3"
+			box.size = Vector3(1.82, 1.18, 4.35)
+			col.position = Vector3(0, 0.64, 0)
 	col.shape = box
+
+
+func _create_suspension_rays() -> void:
+	var points: Array[Vector3] = []
+	match vehicle_type:
+		"motorcycle":
+			points = [Vector3(0, 0.48, -0.72), Vector3(0, 0.48, 0.76)]
+		"rickshaw":
+			points = [Vector3(0, 0.48, -0.88), Vector3(-0.52, 0.48, 0.78), Vector3(0.52, 0.48, 0.78)]
+		_:
+			points = [
+				Vector3(-0.72, 0.48, -1.28), Vector3(0.72, 0.48, -1.28),
+				Vector3(-0.72, 0.48, 1.28), Vector3(0.72, 0.48, 1.28)
+			]
+	_wheel_local_points = points
+	_wheel_loads.resize(points.size())
+	for i in range(points.size()):
+		var ray := RayCast3D.new()
+		ray.name = "SuspensionRay_%02d" % i
+		ray.position = points[i]
+		ray.target_position = Vector3(0, -(suspension_rest + suspension_travel + tire_radius + 0.12), 0)
+		ray.collision_mask = 1
+		ray.enabled = true
+		ray.add_exception(self)
+		add_child(ray)
+		_wheel_rays.append(ray)
 
 
 func _spawn_model() -> void:
@@ -105,16 +154,16 @@ func _spawn_model() -> void:
 		path = "res://assets/models/motorcycle.glb"
 	elif vehicle_type == "rickshaw":
 		path = "res://assets/models/auto_rickshaw.glb"
-
 	var scene: PackedScene = load(path)
 	if scene:
 		_model_root = scene.instantiate()
+		_model_root.name = "VehicleVisual"
 		add_child(_model_root)
-
+		# GLB vehicle assets commonly face +Z; normalize visuals to this controller's -Z forward.
+		_model_root.rotation.y = PI
 		_body_node = _model_root.find_child("Body", true, false)
 		if _body_node == null:
 			_body_node = _model_root.find_child("Frame", true, false)
-
 		if vehicle_type == "motorcycle":
 			_moto_steer = _model_root.find_child("SteerPivot", true, false)
 			_moto_wf = _model_root.find_child("WheelFront", true, false)
@@ -126,7 +175,6 @@ func _spawn_model() -> void:
 			_wheel_fr_spin = _model_root.find_child("WheelFR_Spin", true, false)
 			_wheel_rl_spin = _model_root.find_child("WheelRL_Spin", true, false)
 			_wheel_rr_spin = _model_root.find_child("WheelRR_Spin", true, false)
-
 		_apply_tint_and_collect_taillights(_model_root)
 
 
@@ -136,7 +184,7 @@ func _apply_tint_and_collect_taillights(node: Node) -> void:
 		if mi.mesh and mi.mesh.get_surface_count() > 0:
 			var mat := mi.mesh.surface_get_material(0)
 			if mat is StandardMaterial3D:
-				if mat.resource_name == "CarPaint" or mat.resource_name == "MotoPaint":
+				if mat.resource_name in ["CarPaint", "MotoPaint"]:
 					var sm := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
 					sm.albedo_color = body_tint
 					mi.material_override = sm
@@ -152,13 +200,11 @@ func _apply_tint_and_collect_taillights(node: Node) -> void:
 
 
 func _setup_lights_and_audio() -> void:
-	# Dual forward SpotLight3D headlights (no shadow casting for WebGL2 60fps)
 	var hl_offsets := [Vector3(-0.55, 0.65, -2.05), Vector3(0.55, 0.65, -2.05)]
 	if vehicle_type == "motorcycle":
 		hl_offsets = [Vector3(0.0, 0.84, -0.70)]
 	elif vehicle_type == "rickshaw":
 		hl_offsets = [Vector3(0.0, 0.66, -1.18)]
-
 	for off in hl_offsets:
 		var spot := SpotLight3D.new()
 		spot.position = off
@@ -171,7 +217,6 @@ func _setup_lights_and_audio() -> void:
 		spot.visible = false
 		add_child(spot)
 		_headlights.append(spot)
-
 	_engine_player = AudioStreamPlayer3D.new()
 	var eng_path := "res://assets/audio/engine_moto.wav" if vehicle_type == "motorcycle" else "res://assets/audio/engine_car.wav"
 	var stream := load(eng_path)
@@ -181,7 +226,6 @@ func _setup_lights_and_audio() -> void:
 	_engine_player.volume_db = -8.0
 	_engine_player.max_distance = 35.0
 	add_child(_engine_player)
-
 	GameState.time_preset_changed.connect(func(_idx: int): _update_lights())
 	_update_lights()
 
@@ -196,98 +240,99 @@ func _update_lights() -> void:
 func _physics_process(delta: float) -> void:
 	if not GameState.is_playing or GameState.is_paused:
 		return
-
-	if not is_on_floor():
-		velocity.y -= _gravity * delta
-	else:
-		velocity.y = 0.0
-
-	var throttle := 0.0
-	var steer_in := 0.0
-	var braking := false
-
-	if _occupied:
-		throttle = Input.get_axis("move_back", "move_forward")
-		steer_in = Input.get_axis("move_right", "move_left")
-		braking = Input.is_action_pressed("jump")
-
-		if Input.is_action_just_pressed("horn"):
-			GameState.play_sfx("horn")
-
-		if braking:
-			_speed = move_toward(_speed, 0.0, brake_decel * delta)
-		elif throttle > 0.05:
-			if _speed < -0.5:
-				_speed = move_toward(_speed, 0.0, brake_decel * delta)
-			else:
-				_speed = move_toward(_speed, max_forward_speed * throttle, engine_accel * delta)
-		elif throttle < -0.05:
-			if _speed > 0.5:
-				_speed = move_toward(_speed, 0.0, brake_decel * delta)
-				braking = true
-			else:
-				_speed = move_toward(_speed, max_reverse_speed * throttle, engine_accel * 0.75 * delta)
-		else:
-			_speed = move_toward(_speed, 0.0, coast_decel * delta)
-	else:
-		_speed = move_toward(_speed, 0.0, coast_decel * 2.0 * delta)
-
-	# Steering curve
-	var target_steer := steer_in * 0.48
-	_steer_angle = lerpf(_steer_angle, target_steer, clampf(delta * 9.0, 0.0, 1.0))
-
-	if absf(_speed) > 0.25:
-		var dir_sign := 1.0 if _speed >= 0.0 else -1.0
-		var speed_factor := clampf(absf(_speed) / 7.5, 0.25, 1.0)
-		rotation.y += steer_in * steer_speed_rad * speed_factor * dir_sign * delta
+	var throttle := Input.get_axis("move_back", "move_forward") if _occupied else 0.0
+	var steer_in := Input.get_axis("move_left", "move_right") if _occupied else 0.0
+	var braking := _occupied and Input.is_action_pressed("jump")
+	if _occupied and Input.is_action_just_pressed("horn"):
+		GameState.play_sfx("horn")
 
 	var forward_dir := -global_transform.basis.z
-	velocity.x = forward_dir.x * _speed
-	velocity.z = forward_dir.z * _speed
+	var signed_speed := linear_velocity.dot(forward_dir)
+	_speed = signed_speed
+	var steer_speed_factor := clampf(1.0 - absf(signed_speed) / (max_forward_speed * 1.25), 0.42, 1.0)
+	_steer_angle = steer_in * max_steer_angle * steer_speed_factor
+	var wheel_forward := forward_dir.rotated(Vector3.UP, -_steer_angle)
+	var drive_count := 0
+	for p in _wheel_local_points:
+		if p.z > 0.0:
+			drive_count += 1
+	drive_count = maxi(drive_count, 1)
+	var drive_allowed := not braking and absf(signed_speed) < (max_forward_speed if throttle >= 0.0 else max_reverse_speed)
+	var opposing_throttle := throttle * signed_speed < -0.65
 
-	var pre_speed := Vector2(velocity.x, velocity.z).length()
-	move_and_slide()
-	var post_speed := Vector2(velocity.x, velocity.z).length()
-	if is_on_wall() and pre_speed > 0.5 and post_speed < pre_speed * 0.65:
-		_speed *= 0.35
+	for i in range(_wheel_rays.size()):
+		var ray := _wheel_rays[i]
+		ray.force_raycast_update()
+		_wheel_loads[i] = 0.0
+		if not ray.is_colliding():
+			continue
+		var hit_point := ray.get_collision_point()
+		var normal := ray.get_collision_normal().normalized()
+		var hit_distance := ray.global_position.distance_to(hit_point)
+		var suspension_length := hit_distance - tire_radius
+		var compression := clampf(suspension_rest - suspension_length, 0.0, suspension_travel + suspension_rest)
+		if compression <= 0.0:
+			continue
+		var local_point := _wheel_local_points[i]
+		var world_offset := global_transform.basis * Vector3(local_point.x, -0.22, local_point.z)
+		var point_velocity := linear_velocity + angular_velocity.cross(world_offset)
+		var normal_speed := point_velocity.dot(normal)
+		var spring_load := maxf(0.0, spring_stiffness * compression - spring_damping * normal_speed)
+		_wheel_loads[i] = spring_load
+		apply_force(normal * spring_load, world_offset)
 
-	# Clamp inside playable Nallur district
-	global_position.x = clampf(global_position.x, -106.0, 106.0)
-	global_position.z = clampf(global_position.z, -106.0, 106.0)
+		# Tire side-force resists lateral slip; steering angles only the front axle.
+		var is_front := local_point.z < 0.0
+		var tire_forward := wheel_forward if is_front else forward_dir
+		var tire_side := tire_forward.cross(normal).normalized()
+		var lateral_speed := point_velocity.dot(tire_side)
+		var lateral_force := -tire_side * lateral_speed * lateral_damping
+		var lateral_limit := spring_load * tire_grip
+		if lateral_force.length() > lateral_limit:
+			lateral_force = lateral_force.normalized() * lateral_limit
+		apply_force(lateral_force, world_offset)
 
-	# Animate wheels & suspension roll/pitch
-	var wheel_rad := 0.32 if vehicle_type != "rickshaw" else 0.24
-	_wheel_spin -= (_speed * delta) / wheel_rad
+		# Engine drives the rear axle. If throttle opposes travel, act as a brake first.
+		var is_rear_drive := local_point.z > 0.0
+		if braking or opposing_throttle:
+			var longitudinal_speed := point_velocity.dot(forward_dir)
+			var brake_force := -forward_dir * signf(longitudinal_speed) * minf(brake_force_max / float(_wheel_rays.size()), spring_load * tire_grip)
+			apply_force(brake_force, world_offset)
+		elif drive_allowed and is_rear_drive and absf(throttle) > 0.05:
+			var per_wheel := engine_force_max * throttle / float(drive_count)
+			per_wheel = clampf(per_wheel, -spring_load * tire_grip, spring_load * tire_grip)
+			apply_force(forward_dir * per_wheel, world_offset)
+		else:
+			var rolling_speed := point_velocity.dot(forward_dir)
+			apply_force(-forward_dir * rolling_speed * 34.0, world_offset)
 
+	# Prevent runaway chassis roll/pitch while retaining real collision response.
+	apply_torque(Vector3(-angular_velocity.x * mass * 2.2, 0.0, -angular_velocity.z * mass * 2.2)
+	)
+	_speed = linear_velocity.dot(forward_dir)
+	_wheel_spin -= (_speed * delta) / maxf(tire_radius, 0.1)
 	if vehicle_type == "motorcycle":
 		if _moto_steer:
-			_moto_steer.rotation.y = _steer_angle * 0.75
+			_moto_steer.rotation.y = -_steer_angle
 		if _moto_wf:
 			_moto_wf.rotation.x = _wheel_spin
 		if _moto_wr:
 			_moto_wr.rotation.x = _wheel_spin
-		if _body_node:
-			# Lean motorcycle smoothly into turns!
-			var lean := -steer_in * clampf(absf(_speed) / 14.0, 0.0, 1.0) * 0.34
-			_body_node.rotation.z = lerpf(_body_node.rotation.z, lean, delta * 8.0)
 	else:
-		if _wheel_fl: _wheel_fl.rotation.y = _steer_angle
-		if _wheel_fr: _wheel_fr.rotation.y = _steer_angle
+		if _wheel_fl:
+			_wheel_fl.rotation.y = -_steer_angle
+		if _wheel_fr:
+			_wheel_fr.rotation.y = -_steer_angle
 		for sp in [_wheel_fl_spin, _wheel_fr_spin, _wheel_rl_spin, _wheel_rr_spin]:
 			if sp:
 				sp.rotation.x = _wheel_spin
-		if _body_node:
-			var roll := steer_in * clampf(absf(_speed) / 18.0, 0.0, 1.0) * 0.055
-			var pitch := (throttle * -0.025) if not braking else 0.04
-			_body_node.rotation.z = lerpf(_body_node.rotation.z, roll, delta * 8.0)
-			_body_node.rotation.x = lerpf(_body_node.rotation.x, pitch, delta * 8.0)
-
-	# Update brake light emission
-	var brake_glow := 2.4 if (braking or (_occupied and _speed < -0.3)) else (0.7 if _occupied else 0.2)
+	var brake_glow := 2.4 if (braking or opposing_throttle) else (0.7 if _occupied else 0.2)
 	for bm in _brake_mats:
 		bm.emission_energy_multiplier = brake_glow
-
-	# Engine sound pitch
 	if _occupied and _engine_player:
 		var speed_ratio := clampf(absf(_speed) / max_forward_speed, 0.0, 1.0)
 		_engine_player.pitch_scale = lerpf(0.75, 1.95, speed_ratio)
+		if not _engine_player.playing:
+			_engine_player.play()
+	elif _engine_player and _engine_player.playing:
+		_engine_player.stop()
