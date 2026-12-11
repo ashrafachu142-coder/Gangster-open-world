@@ -154,30 +154,32 @@ func _run() -> void:
 	# Connect BEFORE starting each asynchronous filesystem operation. Waiting
 	# after scan()/reimport_files() can miss a fast signal and leave the setup
 	# script suspended until CI's global quit-after timeout.
-	var scan_finished := false
+	# Dictionaries are reference types in GDScript, so the signal callbacks can
+	# safely update these flags from their captured lambda scope.
+	var scan_state := {"finished": false}
 	var scan_callback := func() -> void:
-		scan_finished = true
+		scan_state["finished"] = true
 	editor_fs.filesystem_changed.connect(scan_callback, CONNECT_ONE_SHOT)
 	editor_fs.scan()
 	var scan_deadline := Time.get_ticks_msec() + 120000
-	while not scan_finished and Time.get_ticks_msec() < scan_deadline:
+	while not bool(scan_state["finished"]) and Time.get_ticks_msec() < scan_deadline:
 		await main_loop.process_frame
-	if not scan_finished:
+	if not bool(scan_state["finished"]):
 		push_error("Retarget setup stopped: Godot filesystem scan timed out after 120 seconds.")
 		return
 
 	# Reimport explicitly after the scan so all six files use the new BoneMaps.
 	# The callback is armed before reimport_files() to guarantee we observe its
 	# completion signal rather than waiting forever after the importer finishes.
-	var reimport_finished := false
+	var reimport_state := {"finished": false}
 	var reimport_callback := func(_resources: PackedStringArray) -> void:
-		reimport_finished = true
+		reimport_state["finished"] = true
 	editor_fs.resources_reimported.connect(reimport_callback, CONNECT_ONE_SHOT)
 	editor_fs.reimport_files(reimport_paths)
 	var reimport_deadline := Time.get_ticks_msec() + 180000
-	while not reimport_finished and Time.get_ticks_msec() < reimport_deadline:
+	while not bool(reimport_state["finished"]) and Time.get_ticks_msec() < reimport_deadline:
 		await main_loop.process_frame
-	if not reimport_finished:
+	if not bool(reimport_state["finished"]):
 		push_error("Retarget setup stopped: Godot did not signal completion of the six asset reimports within 180 seconds.")
 		return
 	print("Godot import pipeline finished; extracting freshly imported animation scenes.")
