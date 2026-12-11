@@ -53,7 +53,7 @@ func _audit() -> void:
             total_skeletons += 1
             print("  Skeleton: ", skeleton.get_path(), " | bones=", skeleton.get_bone_count())
             if skeleton.get_bone_count() > 0:
-                var bone_names: Array[String] = []
+                var bone_names := PackedStringArray()
                 for bone_index in range(mini(skeleton.get_bone_count(), 12)):
                     bone_names.append(skeleton.get_bone_name(bone_index))
                 print("  First bones: ", ", ".join(bone_names))
