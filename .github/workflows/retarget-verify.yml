@@ -70,7 +70,7 @@ jobs:
           NALLUR_RUN_RETARGET_SETUP: "1"
         run: |
           set -o pipefail
-          godot --headless --editor --path "$GITHUB_WORKSPACE" --quit-after 54000 2>&1 | tee retarget-editor.log
+          godot --headless --editor --path "$GITHUB_WORKSPACE" --quit-after 10800 2>&1 | tee retarget-editor.log
 
       - name: Validate five generated clips against actual hero skeleton
         shell: bash
