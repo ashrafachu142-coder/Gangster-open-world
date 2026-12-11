@@ -1,55 +1,43 @@
-# Male Adult 04 VRM — integration status
+# Male Adult 04 — animated GLB pack integration
 
-## Selected asset
+## Animated pack source
 
-- Model: Microsoft Rocketbox **Male Adult 04**, VRM 0.x.
-- Source: https://shapeweld.com/free-vrm-models/rocketbox-male-adult-04
-- Licence: MIT, Copyright (c) 2020 Microsoft. Keep the licence and copyright notice beside the model.
-- Source package: ZIP containing the VRM and licence.
-- Reported model characteristics: 52 bones, one texture, facial expressions and visemes. The model package does **not** provide gameplay locomotion clips (idle, walk, run, jump).
+- Page: https://models.codelove.in/models/male-adult-04/
+- The listing describes a separate **Complete pack ZIP** containing the Male Adult 04 GLB, 10 animation clips, and an MIT licence.
+- The listing specifies an 80-bone Biped skeleton, 8,684 triangles, 5,448 vertices, five 1024 px textures, and 1.87 m height.
+- The VRM already staged at `assets/models/hero/male_adult_04.vrm` is a separate file/version. Do not assume its skeleton or animations are identical to this GLB pack.
 
-## GitHub branch contents
+## Safe staging
 
-- `tools/install_male_adult_04_vrm.sh` stages the model, licence, and V-Sekai importer.
-- `tools/inspect_male_adult_04_vrm.gd` performs a headless structural audit after the VRM has been imported by Godot. It reports discovered Skeleton3D bones and AnimationPlayer libraries to `user://male_adult_04_vrm_audit.txt`.
-- The current playable scene and controller are deliberately unchanged.
+Download the **Complete pack (.zip)** from the source page to Android storage. Then run:
 
-## Why the active hero is not switched by the installer
+```sh
+bash tools/install_male_adult_04_animated_pack.sh "/storage/emulated/0/Download/<complete-pack-name>.zip"
+```
 
-The current `scenes/player.tscn` uses `assets/models/hero.glb` and attaches `MixamoBridge`. The current bridge expects the five clips in `animations/player_humanoid.tres`, whose tracks were authored against the existing GLB skeleton. A VRM import has a different humanoid skeleton mapping. Pointing the scene at the VRM before validating those bone paths would risk recreating the twisted/misaligned animation problem.
+The installer validates archive paths, requires at least one GLB and a licence, and copies the extracted pack without overwriting an existing destination.
 
-The installer therefore stages the model and the upstream importer while preserving the currently playable character, controller, collision, camera, and animation bridge. The next integration step is to inspect the imported VRM's actual skeleton and generate/test a VRM-specific retargeted library for idle, start-walk, walk, run, and jump. Only after that passes should `scenes/player.tscn` be switched.
+Target:
+`assets/models/candidates/male_adult_04_animated_pack/`
 
-## Android / Termux installation
+## Audit
 
-1. Pull this feature branch.
-2. Download the Male Adult 04 ZIP from the source page above. Keep the ZIP intact so the included licence is retained.
-3. From the repository root, run:
+After Godot has imported the files, run:
 
-   ```sh
-   pkg install unzip curl python
-   bash tools/install_male_adult_04_vrm.sh /storage/emulated/0/Download/<downloaded-zip-name>.zip
-   ```
+```sh
+godot --headless --path . --script res://tools/audit_male_adult_04_pack.gd
+```
 
-   The installer also attempts to discover the ZIP link from the source page when no argument is supplied. If the page serves its download link dynamically and automatic discovery fails, pass the downloaded ZIP path explicitly.
-4. Open/import the project once with Godot 4.7.x so the VRM importer processes the model.
-5. Run the structural audit from the repository root:
+This reports GLB files, skeleton bone counts, AnimationPlayer libraries, and clip names.
 
-   ```sh
-   godot --headless --path . --script res://tools/inspect_male_adult_04_vrm.gd
-   ```
+## Integration safety gate
 
-   Read the report at `user://male_adult_04_vrm_audit.txt` in Godot's user data directory. A passing audit only confirms that expected humanoid bone groups were found; it does not prove animation compatibility.
+The active `scenes/player.tscn` remains unchanged and continues to use `assets/models/hero.glb`. Do not replace it until all of these are verified:
 
-The installer downloads the V-Sekai importer from https://github.com/V-Sekai/godot-vrm and installs its required folders at the exact paths `addons/vrm` and `addons/Godot-MToon-Shader`. It enables those two plugins while retaining the existing retarget CI plugin.
+1. The downloaded pack contains the expected model, animation files, and MIT licence.
+2. Godot imports every required file without errors.
+3. The character's own embedded clips are identified and/or each separate animation clip is confirmed compatible with its skeleton.
+4. Idle, walk, run, jump, stop/turn and transitions are tested on the same skeleton with no twisting, foot sliding, root drift, or incorrect facing.
+5. Android runtime confirms scale, materials, camera framing, performance, and collision alignment.
 
-## Validation gate before hero replacement
-
-- VRM import succeeds on Godot 4.7.x with no missing materials or scripts.
-- Audit finds one or more Skeleton3D nodes and the required humanoid bone groups.
-- Correct adult-human scale, forward direction, ground contact, and close third-person framing.
-- Skeleton profile and all required humanoid bone mappings are confirmed from the imported asset, not guessed.
-- Idle, start-walk, walk, run, jump, landing, turning, and stop are tested for foot sliding, twisting, clipping, and root drift.
-- Android build starts and the character is visually checked on device.
-
-Headless import/audit is necessary but not sufficient; it does not certify visual quality, animation retargeting, or Android runtime performance.
+A headless metadata audit is not a visual or runtime animation test. The original VRM, current hero, player controller, camera, and Mixamo bridge are intentionally preserved until that gate passes.
