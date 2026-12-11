@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/vehicle.gd" id="1_vehicle"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_veh"]
-size = Vector3(1.82, 1.18, 4.35)
+size = Vector3(1.76, 1.14, 4.15)
 
 [node name="Vehicle" type="RigidBody3D" groups=["pf_entity"]]
 mass = 1250.0
@@ -13,5 +13,5 @@ can_sleep = false
 script = ExtResource("1_vehicle")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-position = Vector3(0, 0.64, 0)
+position = Vector3(0, 0.78, 0)
 shape = SubResource("BoxShape3D_veh")
