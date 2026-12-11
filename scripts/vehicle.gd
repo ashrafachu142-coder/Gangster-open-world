@@ -97,7 +97,7 @@ func _configure_stats() -> void:
 			engine_force_max = 3600.0
 			brake_force_max = 6200.0
 			max_steer_angle = 0.55
-			tire_radius = 0.28
+			tire_radius = 0.31
 			spring_stiffness = 26000.0
 			spring_damping = 3200.0
 			box.size = Vector3(0.72, 1.05, 2.0)
@@ -110,15 +110,15 @@ func _configure_stats() -> void:
 			engine_force_max = 4300.0
 			brake_force_max = 8500.0
 			max_steer_angle = 0.50
-			tire_radius = 0.27
+			tire_radius = 0.24
 			spring_stiffness = 39000.0
 			spring_damping = 4800.0
 			box.size = Vector3(1.30, 1.45, 2.55)
 			col.position = Vector3(0, 0.73, 0)
 		_:
 			display_name = "Mercedes-AMG GT3"
-			box.size = Vector3(1.82, 1.18, 4.35)
-			col.position = Vector3(0, 0.64, 0)
+			box.size = Vector3(1.76, 1.14, 4.15)
+			col.position = Vector3(0, 0.78, 0)
 	col.shape = box
 
 
@@ -126,20 +126,20 @@ func _create_suspension_rays() -> void:
 	var points: Array[Vector3] = []
 	match vehicle_type:
 		"motorcycle":
-			points = [Vector3(0, 0.48, -0.72), Vector3(0, 0.48, 0.76)]
+			points = [Vector3(0, 0.31, -0.72), Vector3(0, 0.31, 0.68)]
 		"rickshaw":
-			points = [Vector3(0, 0.48, -0.88), Vector3(-0.52, 0.48, 0.78), Vector3(0.52, 0.48, 0.78)]
+			points = [Vector3(0, 0.24, -0.92), Vector3(-0.64, 0.24, 0.78), Vector3(0.64, 0.24, 0.78)]
 		_:
 			points = [
-				Vector3(-0.72, 0.48, -1.28), Vector3(0.72, 0.48, -1.28),
-				Vector3(-0.72, 0.48, 1.28), Vector3(0.72, 0.48, 1.28)
+				Vector3(-0.88, 0.33, -1.32), Vector3(0.88, 0.33, -1.32),
+				Vector3(-0.88, 0.33, 1.30), Vector3(0.88, 0.33, 1.30)
 			]
 	_wheel_local_points = points
 	_wheel_loads.resize(points.size())
 	for i in range(points.size()):
 		var ray := RayCast3D.new()
 		ray.name = "SuspensionRay_%02d" % i
-		ray.position = points[i]
+		ray.position = points[i] + Vector3.UP * 0.15
 		ray.target_position = Vector3(0, -(suspension_rest + suspension_travel + tire_radius + 0.12), 0)
 		ray.collision_mask = 1
 		ray.enabled = true
@@ -159,8 +159,7 @@ func _spawn_model() -> void:
 		_model_root = scene.instantiate()
 		_model_root.name = "VehicleVisual"
 		add_child(_model_root)
-		# GLB vehicle assets commonly face +Z; normalize visuals to this controller's -Z forward.
-		_model_root.rotation.y = PI
+		## Imported vehicle GLBs are authored with their front toward -Z, matching this controller.
 		_body_node = _model_root.find_child("Body", true, false)
 		if _body_node == null:
 			_body_node = _model_root.find_child("Frame", true, false)
@@ -274,7 +273,7 @@ func _physics_process(delta: float) -> void:
 		if compression <= 0.0:
 			continue
 		var local_point := _wheel_local_points[i]
-		var world_offset := global_transform.basis * Vector3(local_point.x, -0.22, local_point.z)
+		var world_offset := global_transform.basis * local_point
 		var point_velocity := linear_velocity + angular_velocity.cross(world_offset)
 		var normal_speed := point_velocity.dot(normal)
 		var spring_load := maxf(0.0, spring_stiffness * compression - spring_damping * normal_speed)
