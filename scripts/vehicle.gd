@@ -168,13 +168,50 @@ func _spawn_model() -> void:
 			_moto_wf = _model_root.find_child("WheelFront", true, false)
 			_moto_wr = _model_root.find_child("WheelRear", true, false)
 		else:
-			_wheel_fl = _model_root.find_child("WheelFL", true, false)
-			_wheel_fr = _model_root.find_child("WheelFR", true, false)
-			_wheel_fl_spin = _model_root.find_child("WheelFL_Spin", true, false)
-			_wheel_fr_spin = _model_root.find_child("WheelFR_Spin", true, false)
-			_wheel_rl_spin = _model_root.find_child("WheelRL_Spin", true, false)
-			_wheel_rr_spin = _model_root.find_child("WheelRR_Spin", true, false)
+			# GLB exporters often rename wheel nodes. Resolve common naming variants
+			# instead of silently leaving the Mercedes wheels visually frozen.
+			_wheel_fl = _find_model_node(_model_root, ["WheelFL", "Wheel_Front_Left", "FrontLeftWheel", "WheelFrontLeft", "Wheel_LF"])
+			_wheel_fr = _find_model_node(_model_root, ["WheelFR", "Wheel_Front_Right", "FrontRightWheel", "WheelFrontRight", "Wheel_RF"])
+			_wheel_fl_spin = _find_model_node(_model_root, ["WheelFL_Spin", "Wheel_Front_Left_Spin", "FrontLeftWheelSpin", "WheelFrontLeftSpin"])
+			_wheel_fr_spin = _find_model_node(_model_root, ["WheelFR_Spin", "Wheel_Front_Right_Spin", "FrontRightWheelSpin", "WheelFrontRightSpin"])
+			_wheel_rl_spin = _find_model_node(_model_root, ["WheelRL_Spin", "Wheel_Rear_Left_Spin", "RearLeftWheelSpin", "WheelRearLeftSpin"])
+			_wheel_rr_spin = _find_model_node(_model_root, ["WheelRR_Spin", "Wheel_Rear_Right_Spin", "RearRightWheelSpin", "WheelRearRightSpin"])
+			# If the asset has a single pivot per wheel, use it for both steering/spin.
+			if _wheel_fl_spin == null:
+				_wheel_fl_spin = _wheel_fl
+			if _wheel_fr_spin == null:
+				_wheel_fr_spin = _wheel_fr
+			if _wheel_rl_spin == null:
+				_wheel_rl_spin = _find_model_node(_model_root, ["WheelRL", "Wheel_Rear_Left", "RearLeftWheel", "WheelRearLeft", "Wheel_LR"])
+			if _wheel_rr_spin == null:
+				_wheel_rr_spin = _find_model_node(_model_root, ["WheelRR", "Wheel_Rear_Right", "RearRightWheel", "WheelRearRight", "Wheel_RR"])
+			if _wheel_fl == null or _wheel_fr == null or _wheel_rl_spin == null or _wheel_rr_spin == null:
+				push_warning("Mercedes wheel-node mapping incomplete. Check imported GLB node names before visual acceptance.")
+			else:
+				print("Mercedes wheel nodes resolved: FL=", _wheel_fl.name, " FR=", _wheel_fr.name, " RL=", _wheel_rl_spin.name, " RR=", _wheel_rr_spin.name)
 		_apply_tint_and_collect_taillights(_model_root)
+
+
+func _find_model_node(root: Node, aliases: Array) -> Node3D:
+	var wanted: Array[String] = []
+	for alias in aliases:
+		wanted.append(_normalize_node_name(str(alias)))
+	return _find_model_node_recursive(root, wanted)
+
+
+func _find_model_node_recursive(node: Node, wanted: Array[String]) -> Node3D:
+	var normalized := _normalize_node_name(str(node.name))
+	if normalized in wanted and node is Node3D:
+		return node as Node3D
+	for child in node.get_children():
+		var found := _find_model_node_recursive(child, wanted)
+		if found != null:
+			return found
+	return null
+
+
+func _normalize_node_name(value: String) -> String:
+	return value.to_lower().replace("_", "").replace("-", "").replace(" ", "")
 
 
 func _apply_tint_and_collect_taillights(node: Node) -> void:
