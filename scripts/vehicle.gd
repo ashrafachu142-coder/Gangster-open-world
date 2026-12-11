@@ -87,7 +87,7 @@ func _configure_stats() -> void:
 	can_sleep = false
 	continuous_cd = true
 	center_of_mass_mode = 1
-	center_of_mass = Vector3(0.0, 0.43, 0.0)
+	custom_center_of_mass = Vector3(0.0, 0.43, 0.0)
 	match vehicle_type:
 		"motorcycle":
 			display_name = "Street Motorcycle"
