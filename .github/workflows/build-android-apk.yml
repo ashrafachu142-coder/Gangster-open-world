@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euxo pipefail
           apt-get update
-          apt-get install -y --no-install-recommends openjdk-17-jdk unzip curl ca-certificates
+          apt-get install -y --no-install-recommends openjdk-17-jdk unzip curl ca-certificates python3
           export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(which javac)")")")"
           export ANDROID_HOME="/usr/lib/android-sdk"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
