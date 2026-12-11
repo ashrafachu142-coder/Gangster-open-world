@@ -82,21 +82,47 @@ ADDON_ROOT="$(find "$TMP/addon" -mindepth 1 -maxdepth 1 -type d -name 'godot-vrm
   exit 4
 }
 
+PROJECT="$ROOT/project.godot"
+python - "$PROJECT" "$TMP/project.godot.updated" <<'PY'
+import re, sys
+source, target = sys.argv[1:3]
+with open(source, encoding="utf-8") as f:
+    lines = f.read().splitlines()
+section_start = next((i for i, line in enumerate(lines) if line.strip() == "[editor_plugins]"), None)
+plugins = [
+    "res://addons/vrm/plugin.cfg",
+    "res://addons/Godot-MToon-Shader/plugin.cfg",
+]
+if section_start is None:
+    lines.extend(["", "[editor_plugins]", 'enabled=PackedStringArray("res://addons/retarget_ci/plugin.cfg", "res://addons/vrm/plugin.cfg", "res://addons/Godot-MToon-Shader/plugin.cfg")'])
+else:
+    section_end = next((i for i in range(section_start + 1, len(lines)) if lines[i].startswith("[")), len(lines))
+    enabled_index = next((i for i in range(section_start + 1, section_end) if lines[i].lstrip().startswith("enabled=")), None)
+    if enabled_index is None:
+        values = []
+        lines.insert(section_end, 'enabled=PackedStringArray("res://addons/vrm/plugin.cfg", "res://addons/Godot-MToon-Shader/plugin.cfg")')
+    else:
+        match = re.fullmatch(r'\s*enabled\s*=\s*PackedStringArray\((.*)\)\s*', lines[enabled_index])
+        if not match:
+            raise SystemExit("Unsupported editor_plugins enabled syntax; refusing to alter project.godot.")
+        values = re.findall(r'"((?:\\.|[^"\\])*)"', match.group(1))
+        if len(values) != len(re.findall(r'"', match.group(1))) // 2:
+            raise SystemExit("Could not safely parse existing plugin list; refusing to alter project.godot.")
+        for plugin in plugins:
+            if plugin not in values:
+                values.append(plugin)
+        lines[enabled_index] = "enabled=PackedStringArray(" + ", ".join('"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"' for v in values) + ")"
+with open(target, "w", encoding="utf-8", newline="\n") as f:
+    f.write("\n".join(lines) + "\n")
+PY
+
 mkdir -p "$ROOT/assets/models/hero" "$ROOT/addons"
 cp "$VRM_FILE" "$ROOT/assets/models/hero/male_adult_04.vrm"
 cp "$LICENCE_FILE" "$ROOT/assets/models/hero/MALE_ADULT_04_LICENSE.txt"
 cp -R "$ADDON_ROOT/addons/vrm" "$ROOT/addons/vrm"
 cp -R "$ADDON_ROOT/addons/Godot-MToon-Shader" "$ROOT/addons/Godot-MToon-Shader"
-
-PROJECT="$ROOT/project.godot"
-if ! grep -q '^\[editor_plugins\]' "$PROJECT"; then
-  printf '\n[editor_plugins]\nenabled=PackedStringArray("res://addons/retarget_ci/plugin.cfg", "res://addons/vrm/plugin.cfg", "res://addons/Godot-MToon-Shader/plugin.cfg")\n' >> "$PROJECT"
-elif grep -q '^enabled=PackedStringArray' "$PROJECT"; then
-  sed -i 's#^enabled=PackedStringArray.*#enabled=PackedStringArray("res://addons/retarget_ci/plugin.cfg", "res://addons/vrm/plugin.cfg", "res://addons/Godot-MToon-Shader/plugin.cfg")#' "$PROJECT"
-else
-  echo "Cannot safely update editor_plugins in project.godot; stopping." >&2
-  exit 5
-fi
+cp "$TMP/project.godot.updated" "$PROJECT"
 
 echo "VRM and importer staged. Existing hero scene/controller/camera were preserved."
-echo "Next: import in Godot 4.7.x, inspect the imported skeleton, then create/test VRM-specific idle, walk, run and jump retargeting before switching scenes."
+echo "Existing enabled plugins were retained; VRM importer plugins were added."
+echo "Next: import in Godot 4.7.x, run tools/inspect_male_adult_04_vrm.gd, then create/test VRM-specific idle, walk, run and jump retargeting before switching scenes."
