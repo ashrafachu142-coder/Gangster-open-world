@@ -1,0 +1,67 @@
+name: Nallur Syndicate gameplay checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gameplay-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  godot-headless:
+    name: Godot import, hero and gameplay smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository and LFS assets
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install Git LFS objects
+        run: git lfs pull
+
+      - name: Set up Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Record engine version
+        run: godot --version
+
+      - name: Import project and detect load errors
+        shell: bash
+        run: |
+          mkdir -p test-reports
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee test-reports/import.log
+
+      - name: Validate retargeted hero animation tracks
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://scripts/verify_humanoid_retarget.gd 2>&1 | tee test-reports/hero-retarget.log
+
+      - name: Test hero runtime animation playback
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://scripts/ci/verify_hero_runtime.gd 2>&1 | tee test-reports/hero-runtime.log
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nallur-gameplay-test-reports
+          path: test-reports/
+          if-no-files-found: warn
+          retention-days: 14
