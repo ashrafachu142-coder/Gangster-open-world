@@ -9,14 +9,14 @@ const REQUIRED_BONE_GROUPS := {
     "hips": ["hips", "pelvis"],
     "spine": ["spine"],
     "head": ["head"],
-    "left_upper_arm": ["leftupperarm", "upperarm_l", "l_upperarm"],
-    "right_upper_arm": ["rightupperarm", "upperarm_r", "r_upperarm"],
-    "left_hand": ["lefthand", "hand_l", "l_hand"],
-    "right_hand": ["righthand", "hand_r", "r_hand"],
-    "left_upper_leg": ["leftupperleg", "leftupleg", "thigh_l", "l_thigh"],
-    "right_upper_leg": ["rightupperleg", "rightupleg", "thigh_r", "r_thigh"],
-    "left_foot": ["leftfoot", "foot_l", "l_foot"],
-    "right_foot": ["rightfoot", "foot_r", "r_foot"]
+    "left_upper_arm": ["leftupperarm", "upperarm_l", "l_upperarm", "biplupperarm"],
+    "right_upper_arm": ["rightupperarm", "upperarm_r", "r_upperarm", "biprupperarm"],
+    "left_hand": ["lefthand", "hand_l", "l_hand", "biplhand"],
+    "right_hand": ["righthand", "hand_r", "r_hand", "biprhand"],
+    "left_upper_leg": ["leftupperleg", "leftupleg", "thigh_l", "l_thigh", "biplupperleg"],
+    "right_upper_leg": ["rightupperleg", "rightupleg", "thigh_r", "r_thigh", "biprupperleg"],
+    "left_foot": ["leftfoot", "foot_l", "l_foot", "biplfoot"],
+    "right_foot": ["rightfoot", "foot_r", "r_foot", "biprfoot"]
 }
 
 func _initialize() -> void:
