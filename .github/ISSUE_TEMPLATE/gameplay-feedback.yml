@@ -1,0 +1,57 @@
+name: Gameplay feedback / bug report
+description: Report what happened while playing Nallur Syndicate.
+title: "[Gameplay] "
+labels: ["gameplay-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please include the game version or commit if possible. Do not post passwords, private account details, or personal information.
+  - type: dropdown
+    id: report_type
+    attributes:
+      label: Feedback type
+      options:
+        - Bug / crash
+        - Player movement or animation
+        - Vehicle handling
+        - Graphics / environment
+        - Performance / FPS
+        - Controls / UI
+        - Mission / gameplay suggestion
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Game commit or build
+      description: Git commit SHA, APK version, or write "unknown".
+      placeholder: "e.g. 7324b45"
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: "e.g. Samsung Galaxy, Android 13"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you do immediately before the issue?
+      placeholder: "1. Started the game ... 2. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: actual
+    attributes:
+      label: What actually happened?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshot, video, or log
+      description: Attach evidence if available. Hide personal information before uploading.
