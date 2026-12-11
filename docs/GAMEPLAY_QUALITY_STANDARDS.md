@@ -63,6 +63,10 @@ Required checks:
 
 Do not use one sedan's dimensions for a different vehicle type. A generic chassis box is acceptable only as a temporary diagnostic, never as the final fitted collision.
 
+## 4. Imported vehicle measurement record
+
+See [`VEHICLE_MODEL_AUDIT.md`](VEHICLE_MODEL_AUDIT.md) for measured GLB forward axes, wheel centers, tire radii, and the sedan body collision fit. Treat those as source-geometry measurements; Android handling and visual alignment still require in-game testing.
+
 ## 4. Environment and prop acceptance
 
 - Buildings, doors, stairs, sidewalks, road lanes, fences, and props use consistent scale.
