@@ -13,6 +13,9 @@ extends CharacterBody3D
 @export var model_forward_offset: float = PI
 
 @onready var visual_root: Node3D = $HeroModel
+# The player scene owns the native humanoid retarget bridge. The hero GLB's
+# embedded clips are facial blend-shape tracks, not locomotion animations.
+@onready var _mixamo_bridge: Node = get_node_or_null("MixamoBridge")
 var _hip: Node3D
 var _torso: Node3D
 var _head: Node3D
@@ -245,8 +248,20 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(visual_root):
 		visual_root.rotation.y = _facing_yaw + model_forward_offset
 
-	if not _play_skeletal_animation(horiz_speed, is_sprinting):
-		# Stop partial imported clips before procedural posing; otherwise they fight bone poses.
+	var animation_handled := false
+	if is_instance_valid(_mixamo_bridge) and _mixamo_bridge.has_method("update_movement"):
+		# Drive the imported idle/start-walk/walk/run/jump clips from actual
+		# CharacterBody3D movement and grounded state.
+		animation_handled = bool(_mixamo_bridge.call(
+			"update_movement", horiz_speed, is_sprinting, not is_on_floor()
+		))
+	else:
+		# Retain compatibility for scenes that do not include the native bridge.
+		animation_handled = _play_skeletal_animation(horiz_speed, is_sprinting)
+
+	if not animation_handled:
+		# Do not play the hero GLB's face-only clips as if they were locomotion.
+		# Use the articulated procedural pose until the retarget library is ready.
 		if _skeletal_player != null and _skeletal_player.is_playing():
 			_skeletal_player.stop()
 		_last_skeletal_state = "procedural"
