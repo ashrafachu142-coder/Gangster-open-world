@@ -1,21 +1,28 @@
 # Nallur Syndicate — Godot Project
 
-This repository is the permanent source of truth for the Nallur Syndicate open-world game.
+This repository contains the Godot project source for the Nallur Syndicate open-world game.
 
-## Project status
+## Project direction
 
-- Engine: Godot 4.x
-- Target workflow: Android phone development with Git-based source syncing
-- Game direction: realistic, third-person open-world gangster game set in Nallur
-- Keep existing gameplay, characters, vehicles, missions, and controls intact unless a change explicitly requests otherwise.
+- Engine: Godot 4.7.x
+- Target platform: Android
+- Development workflow: Android phone, Termux, GitHub, and Godot
+- Game direction: realistic third-person open-world game set in Nallur.
+- Preserve existing gameplay, characters, vehicles, missions, and controls unless a change explicitly requests otherwise.
 
-> Project source and assets are being brought into this repository. Do not treat this README-only starter state as a complete playable project.
+## Testing and player reviews
 
-## Phone sync workflow
+- [Testing guide](TESTING.md)
+- [Automated gameplay checks](.github/workflows/gameplay-checks.yml)
+- Submit real-player feedback through **Issues → New issue → Gameplay feedback / bug report**.
 
-1. Clone this repository into a folder accessible to Godot on the Android device.
-2. Open the cloned folder using Godot Android.
-3. Before opening the project after a remote update, use the Git client on the phone to pull the latest `main` branch.
-4. Let Godot reimport changed assets, then run the project.
+GitHub Actions checks project import, hero retarget tracks, and runtime playback of the hero's idle, walk, run, and jump clips. A passing headless check is not a substitute for visual testing or real Android device performance testing.
 
-Remote commits do not instantly modify a project already open in Godot. A pull on the phone is required; background auto-pull is a separate device-side setup.
+## Android phone sync
+
+1. Pull the latest `main` branch in Termux.
+2. Let Godot reimport changed assets.
+3. Run the game on the Android device.
+4. Submit gameplay issues with the commit/build, device, reproduction steps, and evidence.
+
+Remote commits do not instantly update a local copy. Pull the latest changes before testing.
