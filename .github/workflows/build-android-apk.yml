@@ -5,6 +5,15 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      build_target:
+        description: "Choose the normal game or the isolated Male Adult 04 preview"
+        required: true
+        type: choice
+        default: game
+        options:
+          - game
+          - male04_preview
   workflow_run:
     workflows:
       - "Import CC0 Indian Bazaar assets"
@@ -16,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-apk-${{ github.ref }}
+  group: android-apk-${{ github.ref }}-${{ github.event.inputs.build_target || 'game' }}
   cancel-in-progress: true
 
 jobs:
@@ -112,6 +121,25 @@ jobs:
           print(f"PASS: all five hero animation entries are present ({len(data)} bytes).")
           PY
 
+      - name: Select isolated Male Adult 04 preview when requested
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.build_target == 'male04_preview' }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PREVIEW_SCENE="assets/models/candidates/male_adult_04_animation_test.tscn"
+          test -s "$PREVIEW_SCENE"
+          grep -q 'libraries/male04 = SubResource' "$PREVIEW_SCENE"
+          grep -q 'autoplay = "male04/idle"' "$PREVIEW_SCENE"
+          if grep -q '^\[ext_resource' "$PREVIEW_SCENE"; then
+            echo "Preview scene unexpectedly has external resources; inspect dependencies before export."
+            exit 1
+          fi
+          sed -i 's#^run/main_scene=.*#run/main_scene="res://assets/models/candidates/male_adult_04_animation_test.tscn"#' project.godot
+          sed -i 's#^package/unique_name=.*#package/unique_name="com.nallursyndicate.male04preview"#' export_presets.cfg
+          sed -i 's#^package/name=.*#package/name="Nallur Syndicate Male04 Preview"#' export_presets.cfg
+          grep '^run/main_scene=' project.godot
+          grep -E '^package/(unique_name|name)=' export_presets.cfg
+
       - name: Install Android project build template
         shell: bash
         run: |
@@ -133,7 +161,7 @@ jobs:
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Nallur-Syndicate-APK
+          name: Nallur-Syndicate-${{ github.event.inputs.build_target || 'game' }}-APK
           path: build/NallurSyndicate.apk
           if-no-files-found: error
           retention-days: 30
