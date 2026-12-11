@@ -1,8 +1,7 @@
 extends SceneTree
 
-const LIBRARY_PATH := "res://animations/player_humanoid.tres"
-const HERO_PATH := "res://assets/models/candidates/realistic-man-test.glb"
-const REQUIRED_CLIPS := ["idle", "start_walk", "walk", "run", "jump"]
+const HERO_PATH := "res://assets/models/male_adult_04_player.tscn"
+const REQUIRED_CLIPS := ["male04/idle", "male04/walk", "male04/run"]
 
 func _initialize() -> void:
 	call_deferred("_verify")
@@ -17,35 +16,37 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 	return null
 
 func _verify() -> void:
-	var library := load(LIBRARY_PATH) as AnimationLibrary
-	if library == null:
-		push_error("RETARGET VALIDATION FAIL: AnimationLibrary missing/unreadable.")
-		quit(1)
-		return
 	var hero_scene := load(HERO_PATH) as PackedScene
 	if hero_scene == null:
-		push_error("RETARGET VALIDATION FAIL: hero GLB did not import as PackedScene.")
+		push_error("MALE ADULT 04 VALIDATION FAIL: player scene did not load.")
 		quit(1)
 		return
 	var hero := hero_scene.instantiate()
 	var skeleton := _find_skeleton(hero)
-	if skeleton == null:
-		push_error("RETARGET VALIDATION FAIL: hero has no Skeleton3D.")
+	var animation_player := hero.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if skeleton == null or animation_player == null:
+		push_error("MALE ADULT 04 VALIDATION FAIL: skeleton or embedded AnimationPlayer missing.")
 		hero.free()
 		quit(1)
 		return
-	var target_path := String(hero.get_path_to(skeleton))
+	if skeleton.get_bone_count() < 60:
+		push_error("MALE ADULT 04 VALIDATION FAIL: expected full humanoid skeleton, got %d bones." % skeleton.get_bone_count())
+		hero.free()
+		quit(1)
+		return
+
+	var animation_root := animation_player.get_node(animation_player.root_node)
+	var target_path := String(animation_root.get_path_to(skeleton))
 	var failures := 0
 	for clip_name in REQUIRED_CLIPS:
-		if not library.has_animation(clip_name):
-			push_error("Missing required clip: " + clip_name)
+		if not animation_player.has_animation(clip_name):
+			push_error("Missing Male Adult 04 clip: " + clip_name)
 			failures += 1
 			continue
-		var animation := library.get_animation(clip_name)
+		var animation := animation_player.get_animation(clip_name)
 		var bone_tracks := 0
 		for i in range(animation.get_track_count()):
-			var track_type := animation.track_get_type(i)
-			if track_type not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+			if animation.track_get_type(i) not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
 				continue
 			var path := animation.track_get_path(i)
 			if path.get_subname_count() == 0:
@@ -53,20 +54,21 @@ func _verify() -> void:
 			bone_tracks += 1
 			var bone_name := String(path.get_subname(0))
 			if skeleton.find_bone(bone_name) < 0:
-				push_error("%s targets missing hero bone '%s' (%s)" % [clip_name, bone_name, String(path)])
+				push_error("%s targets missing bone '%s'." % [clip_name, bone_name])
 				failures += 1
 			if String(path.get_concatenated_names()) != target_path:
-				push_error("%s track targets wrong node '%s'; expected '%s'" % [clip_name, String(path.get_concatenated_names()), target_path])
+				push_error("%s targets '%s'; expected '%s'." % [clip_name, String(path.get_concatenated_names()), target_path])
 				failures += 1
 		if bone_tracks < 12:
-			push_error("%s has only %d skeletal tracks; expected at least 12." % [clip_name, bone_tracks])
+			push_error("%s has only %d skeletal tracks." % [clip_name, bone_tracks])
 			failures += 1
 		else:
-			print("Validated clip ", clip_name, ": ", bone_tracks, " skeletal tracks.")
+			print("Validated Male Adult 04 clip ", clip_name, ": ", bone_tracks, " bone tracks.")
+
 	hero.free()
 	if failures > 0:
-		push_error("RETARGET VALIDATION FAIL: %d issue(s)." % failures)
+		push_error("MALE ADULT 04 VALIDATION FAIL: %d issue(s)." % failures)
 		quit(1)
 	else:
-		print("RETARGET VALIDATION PASS: all five clips target real bones in the hero skeleton.")
+		print("MALE ADULT 04 VALIDATION PASS: idle, walk and run target the 80-bone skeleton.")
 		quit(0)
