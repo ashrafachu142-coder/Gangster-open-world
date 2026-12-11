@@ -40,25 +40,24 @@ var _biped_bones: Dictionary = {}
 var _biped_base_rotations: Dictionary = {}
 func _ready() -> void:
 	GameState.player = self
-	_strip_preview_only_nodes()
+	_strip_preview_only_nodes(visual_root)
 	_cache_bones()
 	_mixamo_bridge = get_node_or_null("MixamoBridge") as MixamoBridge
 	_cache_skeletal_animations()
 	_cache_biped_skeleton()
 
 
-func _strip_preview_only_nodes() -> void:
-	# Male Adult 04 was authored as a standalone preview scene. Remove its
-	# preview camera and stage lighting so the actual game camera/environment
-	# remain authoritative. Keep its Skeleton3D and AnimationPlayer intact.
-	if not is_instance_valid(visual_root):
-		return
-	for node in visual_root.find_children("*", "Camera3D", true, false):
-		node.queue_free()
-	for node in visual_root.find_children("*", "WorldEnvironment", true, false):
-		node.queue_free()
-	for node in visual_root.find_children("*", "DirectionalLight3D", true, false):
-		node.queue_free()
+func _strip_preview_only_nodes(node: Node) -> void:
+	# The source character preview includes its own camera, light and environment.
+	# Remove those so the live game keeps its existing follow camera and world lighting.
+	for child in node.get_children():
+		if child is Camera3D and child.name == "PreviewCamera":
+			(child as Camera3D).current = false
+			child.queue_free()
+		elif child is DirectionalLight3D or child is WorldEnvironment:
+			child.queue_free()
+		else:
+			_strip_preview_only_nodes(child)
 
 
 func _cache_bones() -> void:

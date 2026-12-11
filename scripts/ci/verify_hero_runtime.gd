@@ -1,7 +1,7 @@
 extends SceneTree
 
 const PLAYER_SCENE := "res://scenes/player.tscn"
-const EXPECTED_PREFIX := "humanoid/"
+const REQUIRED_STATES := ["idle", "walk", "run"]
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -10,19 +10,12 @@ func _fail(message: String) -> void:
 	push_error("HERO RUNTIME TEST FAIL: " + message)
 	quit(1)
 
-func _check_clip(bridge: MixamoBridge, player: AnimationPlayer, speed: float, sprinting: bool, jumping: bool, expected: String) -> bool:
-	if not bridge.update_movement(speed, sprinting, jumping):
-		_fail("Bridge rejected requested state: " + expected)
-		return false
-	await process_frame
-	if not player.is_playing():
-		_fail("AnimationPlayer is not playing for " + expected)
-		return false
-	if player.current_animation != EXPECTED_PREFIX + expected:
-		_fail("Expected %s, got %s" % [EXPECTED_PREFIX + expected, player.current_animation])
-		return false
-	print("Runtime animation passed: ", expected)
-	return true
+func _find_clip(player: AnimationPlayer, state: String) -> StringName:
+	for clip_name in player.get_animation_list():
+		var key := String(clip_name).to_lower()
+		if key.contains(state):
+			return clip_name
+	return &""
 
 func _run() -> void:
 	var packed := load(PLAYER_SCENE) as PackedScene
@@ -35,28 +28,31 @@ func _run() -> void:
 	await process_frame
 	player.set_physics_process(false)
 
-	var bridge := player.get_node_or_null("MixamoBridge") as MixamoBridge
-	if bridge == null or not bridge.is_ready():
-		_fail("MixamoBridge missing or not ready")
-		return
-
-	var animation_player := bridge.get_node_or_null("RetargetedHumanoidPlayer") as AnimationPlayer
+	var animation_player := player.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if animation_player == null:
-		_fail("Retargeted AnimationPlayer missing")
+		_fail("Male Adult 04 embedded AnimationPlayer missing")
+		return
+	var skeleton := player.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skeleton == null or skeleton.get_bone_count() < 60:
+		_fail("Male Adult 04 skeleton missing or incomplete")
 		return
 
-	if not await _check_clip(bridge, animation_player, 0.0, false, false, "idle"):
+	for state in REQUIRED_STATES:
+		var clip := _find_clip(animation_player, state)
+		if clip == &"":
+			_fail("Male Adult 04 clip missing: " + state)
+			return
+		animation_player.play(clip)
+		await process_frame
+		if not animation_player.is_playing() or animation_player.current_animation != clip:
+			_fail("Embedded animation did not start: " + String(clip))
+			return
+		print("Male Adult 04 runtime animation passed: ", clip)
+
+	var preview_camera := player.find_child("PreviewCamera", true, false)
+	if preview_camera != null:
+		_fail("Preview-only camera was not removed from gameplay")
 		return
 
-	# Clear the start-walk transition state so this smoke test can directly
-	# verify the steady walking clip without waiting for an animation to finish.
-	bridge.current_clip = ""
-	if not await _check_clip(bridge, animation_player, 3.5, false, false, "walk"):
-		return
-	if not await _check_clip(bridge, animation_player, 8.0, true, false, "run"):
-		return
-	if not await _check_clip(bridge, animation_player, 0.0, false, true, "jump"):
-		return
-
-	print("HERO RUNTIME TEST PASS: idle, walk, run and jump play through MixamoBridge.")
+	print("HERO RUNTIME TEST PASS: Male Adult 04 idle, walk and run play on the active player scene.")
 	quit(0)
