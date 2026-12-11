@@ -93,10 +93,9 @@ func _run() -> void:
 		return
 
 	var hero_skeleton_path := _relative_node_path(hero, hero_skeleton)
-	var target_skeleton_track_path := "GeneralSkeleton"
-	var hero_skeleton_parent_path := hero_skeleton_path.get_base_dir()
-	if hero_skeleton_parent_path != "." and not hero_skeleton_parent_path.is_empty():
-		target_skeleton_track_path = hero_skeleton_parent_path + "/GeneralSkeleton"
+	# The imported hero scene may retain its original Skeleton3D node name even
+	# when FBX source skeletons are renamed by the retarget importer. Resolve the
+	# target path again from the freshly reimported hero instead of guessing it.
 	if hero_skeleton.get_bone_count() < 100:
 		hero.free()
 		push_error("Retarget setup stopped: expected the full hero skeleton, found only %d bones." % hero_skeleton.get_bone_count())
@@ -184,6 +183,35 @@ func _run() -> void:
 		return
 	print("Godot import pipeline finished; extracting freshly imported animation scenes.")
 
+	# Reopen the hero after import and use its real Skeleton3D path and bone names.
+	# This avoids assuming the target is called GeneralSkeleton when Godot kept
+	# the original root/Skeleton3D node name.
+	var imported_hero := _instantiate_scene(HERO_SOURCE)
+	if imported_hero == null:
+		push_error("Retarget setup stopped: could not reload the freshly imported hero.")
+		return
+	var imported_skeleton := _find_skeleton(imported_hero)
+	if imported_skeleton == null:
+		imported_hero.free()
+		push_error("Retarget setup stopped: freshly imported hero has no Skeleton3D.")
+		return
+	target_skeleton_track_path = _relative_node_path(imported_hero, imported_skeleton)
+	if target_skeleton_track_path.is_empty():
+		imported_hero.free()
+		push_error("Retarget setup stopped: could not resolve the imported hero Skeleton3D path.")
+		return
+	for profile_name in _hero_actual_bones.keys():
+		var actual_name := String(_hero_actual_bones[profile_name])
+		if imported_skeleton.find_bone(actual_name) < 0:
+			if imported_skeleton.find_bone(String(profile_name)) >= 0:
+				_hero_actual_bones[profile_name] = String(profile_name)
+			else:
+				imported_hero.free()
+				push_error("Retarget setup stopped: mapped hero bone '%s' for role '%s' is missing after import." % [actual_name, String(profile_name)])
+				return
+	print("Imported hero target: %s (%d bones)" % [target_skeleton_track_path, imported_skeleton.get_bone_count()])
+	imported_hero.free()
+
 	var library := _extract_library(target_skeleton_track_path)
 	if library == null or library.get_animation_list().size() < 5:
 		push_error("Retarget import completed, but five usable clips were not extracted. Check the Import dock errors; the existing player animation fallback remains active.")
@@ -248,7 +276,7 @@ func _build_hero_bone_map(skeleton: Skeleton3D) -> BoneMap:
 				break
 		if not matched.is_empty():
 			bone_map.set_skeleton_bone_name(profile_name, matched)
-			_hero_actual_bones[String(profile_name)] = String(profile_name) # Importer renames mapped bones to canonical humanoid profile names.
+			_hero_actual_bones[String(profile_name)] = matched # Preserve the actual target bone name; the importer may not rename the hero rig.
 			mapped += 1
 		elif profile_name in REQUIRED_PROFILE_BONES:
 			missing.append(profile_name)
@@ -374,14 +402,16 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 	return null
 
 func _rewrite_bone_track_paths(animation: Animation, target_skeleton_path: String) -> void:
-	# Convert Mixamo bone names -> humanoid profile roles -> this hero rig's actual names.
-	# This is required because the imported FBX tracks retain Mixamo bone identifiers.
-	for track_index in range(animation.get_track_count()):
+	# Convert Mixamo bone names -> humanoid profile roles -> actual imported hero
+	# bone names. Iterate backwards because invalid/finger tracks are removed.
+	for track_index in range(animation.get_track_count() - 1, -1, -1):
 		var track_type := animation.track_get_type(track_index)
 		if track_type not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
 			continue
 		var old_path := animation.track_get_path(track_index)
 		if old_path.get_subname_count() == 0:
+			# Root-node transform tracks must not override CharacterBody3D movement.
+			animation.remove_track(track_index)
 			continue
 		var source_bone := String(old_path.get_subname(0))
 		var normalized := source_bone
@@ -395,11 +425,13 @@ func _rewrite_bone_track_paths(animation: Animation, target_skeleton_path: Strin
 		elif HERO_BONE_ALIASES.has(normalized):
 			profile_role = normalized
 		if profile_role.is_empty() or not HERO_BONE_ALIASES.has(profile_role):
-			push_warning("Skipping animation track with unmapped humanoid bone: " + source_bone)
+			push_warning("Removing animation track with unmapped humanoid bone: " + source_bone)
+			animation.remove_track(track_index)
 			continue
 		var hero_bone := String(_hero_actual_bones.get(profile_role, ""))
 		if hero_bone.is_empty():
-			push_warning("Hero rig has no actual target bone for humanoid role: " + profile_role)
+			push_warning("Removing animation track without a target hero bone for role: " + profile_role)
+			animation.remove_track(track_index)
 			continue
 		animation.track_set_path(track_index, NodePath(target_skeleton_path + ":" + hero_bone))
 
