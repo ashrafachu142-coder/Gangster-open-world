@@ -10,6 +10,13 @@ This repository contains the Godot project source for the Nallur Syndicate open-
 - Game direction: realistic third-person open-world game set in Nallur.
 - Preserve existing gameplay, characters, vehicles, missions, and controls unless a change explicitly requests otherwise.
 
+## Development rules and asset quality
+
+- [Contributor/AI development rules](AGENTS.md)
+- [Gameplay quality standards](docs/GAMEPLAY_QUALITY_STANDARDS.md)
+
+All characters, vehicles, environments, animations, and gameplay changes must meet these standards before approval.
+
 ## Testing and player reviews
 
 - [Testing guide](TESTING.md)
