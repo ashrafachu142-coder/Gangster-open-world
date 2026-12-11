@@ -74,7 +74,7 @@ func _run_audit() -> void:
                 break
         if not found:
             missing.append(group_name)
-    lines.append("Required humanoid groups missing: " + (", ".join(missing) if not missing.is_empty() else "none"))
+    lines.append("Required humanoid groups missing: " + (str(missing) if not missing.is_empty() else "none"))
     for player in players:
         lines.append("AnimationPlayer: " + str(player.get_path()))
         for library_name in player.get_animation_library_list():
