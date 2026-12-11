@@ -93,6 +93,7 @@ func _run() -> void:
 		return
 
 	var hero_skeleton_path := _relative_node_path(hero, hero_skeleton)
+	var target_skeleton_track_path := ""
 	# The imported hero scene may retain its original Skeleton3D node name even
 	# when FBX source skeletons are renamed by the retarget importer. Resolve the
 	# target path again from the freshly reimported hero instead of guessing it.
@@ -227,7 +228,7 @@ func _run() -> void:
 		push_error("Could not save retargeted AnimationLibrary.")
 		return
 	print("SUCCESS: saved ", LIBRARY_PATH, " with ", library.get_animation_list().size(), " clips.")
-	print("The player scene is already wired to MixamoAnimationPlayer. Run the game and test idle, walk, run, and jump.")
+	print("The player scene is already wired to RetargetedHumanoidPlayer. Run the game and test idle, walk, run, and jump.")
 	print("NOTE: This is editor-side import processing; visually test the result on the phone before treating it as approved.")
 
 func _instantiate_scene(path: String) -> Node:
