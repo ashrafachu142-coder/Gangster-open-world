@@ -3,11 +3,15 @@
 [ext_resource type="Script" path="res://scripts/vehicle.gd" id="1_vehicle"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_veh"]
-size = Vector3(1.8, 1.35, 4.2)
+size = Vector3(1.82, 1.18, 4.35)
 
-[node name="Vehicle" type="CharacterBody3D" groups=["pf_entity"]]
+[node name="Vehicle" type="RigidBody3D" groups=["pf_entity"]]
+mass = 1250.0
+linear_damp = 0.16
+angular_damp = 1.9
+can_sleep = false
 script = ExtResource("1_vehicle")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, 0)
+position = Vector3(0, 0.64, 0)
 shape = SubResource("BoxShape3D_veh")
