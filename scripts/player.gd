@@ -81,17 +81,23 @@ func _cache_skeletal_animations() -> void:
 	# Prefer real skeleton animation when present; retain the legacy node animation as fallback.
 	if not is_instance_valid(visual_root):
 		return
-	# Prefer the dedicated retargeted library over any clips embedded in the GLB.
+	# Select the AnimationPlayer that actually contains the Male Adult 04
+	# locomotion clips. Imported scenes can contain helper/empty players; choosing
+	# the first one silently disables the real character animations.
 	var preferred_player := visual_root.find_child("MixamoAnimationPlayer", true, false)
 	if preferred_player is AnimationPlayer:
 		_skeletal_player = preferred_player as AnimationPlayer
 	else:
 		var players: Array[Node] = []
 		_collect_animation_players(visual_root, players)
+		var best_score := -1
 		for candidate in players:
-			if candidate is AnimationPlayer:
+			if not candidate is AnimationPlayer:
+				continue
+			var score := _score_humanoid_animation_player(candidate as AnimationPlayer)
+			if score > best_score:
+				best_score = score
 				_skeletal_player = candidate as AnimationPlayer
-				break
 	if _skeletal_player == null:
 		return
 	for clip_name in _skeletal_player.get_animation_list():
@@ -106,6 +112,21 @@ func _cache_skeletal_animations() -> void:
 			_skeletal_clips["run"] = clip_name
 		elif (key.contains("jump") or key.contains("leap")) and not _skeletal_clips.has("jump"):
 			_skeletal_clips["jump"] = clip_name
+
+
+func _score_humanoid_animation_player(candidate: AnimationPlayer) -> int:
+	var found := {}
+	for clip_name in candidate.get_animation_list():
+		var key := String(clip_name).to_lower().replace("_", "").replace("-", "").replace(" ", "")
+		if key.contains("idle"):
+			found["idle"] = true
+		if key.contains("walk"):
+			found["walk"] = true
+		if key.contains("run") or key.contains("sprint"):
+			found["run"] = true
+		if key.contains("jump") or key.contains("leap"):
+			found["jump"] = true
+	return found.size()
 
 
 func _collect_animation_players(root: Node, output: Array[Node]) -> void:
