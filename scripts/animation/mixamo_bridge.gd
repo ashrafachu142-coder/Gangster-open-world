@@ -15,6 +15,9 @@ var native_library: AnimationLibrary
 var current_clip := ""
 var hero_root: Node3D
 var _ready_ok := false
+var _walk_transition_pending := false
+var _walk_speed := 3.5
+
 
 func _ready() -> void:
 	hero_root = get_node_or_null(hero_path) as Node3D
@@ -28,6 +31,7 @@ func _ready() -> void:
 	# Calculate the path from AnimationPlayer to the selected visual root instead
 	# of hard-coding hierarchy depth. This survives Player/Bridge scene nesting.
 	animation_player.root_node = animation_player.get_path_to(hero_root)
+	animation_player.animation_finished.connect(_on_animation_finished)
 
 	native_library = load(LIBRARY_PATH) as AnimationLibrary
 	if native_library == null:
@@ -69,11 +73,22 @@ func _play(clip: String, blend: float = 0.18) -> bool:
 	return true
 
 
+func _on_animation_finished(animation_name: StringName) -> void:
+	# Keep walking intent across the one-shot start animation. The player
+	# controller need not issue another update_movement() call on this frame.
+	if String(animation_name) == LIBRARY_NAME + "/start_walk" and _walk_transition_pending and is_ready():
+		if current_clip == "start_walk":
+			if _play("walk", 0.16):
+				animation_player.speed_scale = clampf(_walk_speed / 4.4, 0.88, 1.12)
+				_walk_transition_pending = false
+
+
 func update_movement(speed: float, sprinting: bool, jumping: bool) -> bool:
 	if not is_ready():
 		return false
 
 	if jumping:
+		_walk_transition_pending = false
 		if current_clip != "jump":
 			return _play("jump", 0.06)
 		# Hold landing pose once jump clip completes until grounded.
@@ -83,19 +98,26 @@ func update_movement(speed: float, sprinting: bool, jumping: bool) -> bool:
 		current_clip = ""
 
 	if speed <= 0.28:
+		_walk_transition_pending = false
 		return _play("idle", 0.20)
 
 	if sprinting:
+		_walk_transition_pending = false
 		if _play("run", 0.14):
 			animation_player.speed_scale = clampf(speed / 7.2, 0.90, 1.12)
 			return true
 		return false
 
 	if current_clip == "idle" and _play("start_walk", 0.16):
+		_walk_speed = speed
+		_walk_transition_pending = true
 		return true
 	if current_clip == "start_walk" and animation_player.is_playing():
+		_walk_speed = speed
+		_walk_transition_pending = true
 		return true
 
+	_walk_transition_pending = false
 	if _play("walk", 0.16):
 		animation_player.speed_scale = clampf(speed / 4.4, 0.88, 1.12)
 		return true
