@@ -569,21 +569,41 @@ func _add_trunk_collider(parent: Node3D, pos: Vector3, rad: float) -> void:
 
 
 func _build_outer_skyline(root: Node3D) -> void:
-	# Distant skyline silhouettes surrounding the playable city so avenues vanish into atmospheric urban depth
+	# Mobile draw-call optimization: batch distant skyline silhouettes by material.
+	# Keep these far buildings non-colliding; they are visual background only.
 	var sky_node := Node3D.new()
 	sky_node.name = "DistantSkyline"
 	root.add_child(sky_node)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9091
-	# Low continuous urban perimeter prevents the playable district ending at an empty horizon.
-	var perimeter_mat := _stucco_mats[3]
+
+	var unit_box := BoxMesh.new()
+	unit_box.size = Vector3.ONE
+
+	# One MultiMesh for the continuous perimeter band.
+	var perimeter_mm := MultiMesh.new()
+	perimeter_mm.transform_format = MultiMesh.TRANSFORM_3D
+	perimeter_mm.mesh = unit_box
+	perimeter_mm.instance_count = 28
 	for i in range(28):
 		var angle := (float(i) / 28.0) * TAU
 		var dist := 145.0
 		var w := rng.randf_range(10.0, 18.0)
 		var h := rng.randf_range(8.0, 16.0)
-		var mass := _add_box_mesh(sky_node, Vector3(w, h, 12.0), Vector3(cos(angle) * dist, h * 0.5, sin(angle) * dist), perimeter_mat)
-		mass.rotation.y = -angle
+		var transform := Transform3D(Basis(Vector3.UP, -angle).scaled(Vector3(w, h, 12.0)), Vector3(cos(angle) * dist, h * 0.5, sin(angle) * dist))
+		perimeter_mm.set_instance_transform(i, transform)
+	var perimeter_batch := MultiMeshInstance3D.new()
+	perimeter_batch.name = "PerimeterSilhouetteBatch"
+	perimeter_batch.multimesh = perimeter_mm
+	perimeter_batch.material_override = _stucco_mats[3]
+	perimeter_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sky_node.add_child(perimeter_batch)
+
+	# Bucket varied skyline towers into five material batches, preserving seeded
+	# positions/heights while reducing dozens of MeshInstance nodes to five.
+	var transforms_by_material: Array[Array] = []
+	for material_index in range(_stucco_mats.size()):
+		transforms_by_material.append([])
 	for i in range(44):
 		var angle := (float(i) / 44.0) * TAU
 		var dist := rng.randf_range(128.0, 165.0)
@@ -591,8 +611,26 @@ func _build_outer_skyline(root: Node3D) -> void:
 		var pz := sin(angle) * dist
 		var h := rng.randf_range(14.0, 42.0)
 		var w := rng.randf_range(12.0, 22.0)
-		var mat := _stucco_mats[i % _stucco_mats.size()]
-		_add_box_mesh(sky_node, Vector3(w, h, w), Vector3(px, h * 0.5, pz), mat)
+		var material_index := i % _stucco_mats.size()
+		transforms_by_material[material_index].append(
+			Transform3D(Basis().scaled(Vector3(w, h, w)), Vector3(px, h * 0.5, pz))
+		)
+	for material_index in range(transforms_by_material.size()):
+		var transforms: Array = transforms_by_material[material_index]
+		if transforms.is_empty():
+			continue
+		var tower_mm := MultiMesh.new()
+		tower_mm.transform_format = MultiMesh.TRANSFORM_3D
+		tower_mm.mesh = unit_box
+		tower_mm.instance_count = transforms.size()
+		for instance_index in range(transforms.size()):
+			tower_mm.set_instance_transform(instance_index, transforms[instance_index])
+		var tower_batch := MultiMeshInstance3D.new()
+		tower_batch.name = "SkylineBatch_Material_%d" % material_index
+		tower_batch.multimesh = tower_mm
+		tower_batch.material_override = _stucco_mats[material_index]
+		tower_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sky_node.add_child(tower_batch)
 
 
 func _spawn_streetlights_and_props(root: Node3D) -> void:
