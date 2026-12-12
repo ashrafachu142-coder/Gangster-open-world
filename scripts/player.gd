@@ -100,6 +100,18 @@ func _cache_skeletal_animations() -> void:
 				_skeletal_player = candidate as AnimationPlayer
 	if _skeletal_player == null:
 		return
+
+	# The Male Adult 04 preview scene stores its animation tracks relative to
+	# the "Root Scene" child. Re-resolve that target after instancing under
+	# Player/HeroModel so animation tracks always address the live skeleton.
+	var animation_root := visual_root.find_child("Root Scene", true, false)
+	if animation_root is Node3D:
+		_skeletal_player.root_node = _skeletal_player.get_path_to(animation_root)
+		print("MALE04 ANIMATION ROOT | player=", _skeletal_player.get_path(),
+			" | root_node=", _skeletal_player.root_node)
+	else:
+		push_warning("Player: Male Adult 04 animation root 'Root Scene' was not found; using imported AnimationPlayer root path.")
+
 	for clip_name in _skeletal_player.get_animation_list():
 		var key := String(clip_name).to_lower().replace("_", "").replace("-", "").replace(" ", "")
 		if key.contains("idle") and not _skeletal_clips.has("idle"):
