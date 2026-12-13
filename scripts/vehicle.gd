@@ -9,8 +9,8 @@ extends RigidBody3D
 @export var sedan_mass: float = 1250.0
 @export var suspension_rest: float = 0.24
 @export var suspension_travel: float = 0.22
-@export var spring_stiffness: float = 72000.0
-@export var spring_damping: float = 8200.0
+@export var spring_stiffness: float = 36000.0
+@export var spring_damping: float = 5200.0
 @export var tire_radius: float = 0.32
 @export var tire_grip: float = 1.12
 @export var lateral_damping: float = 1850.0
@@ -32,6 +32,7 @@ var _wheel_fl_spin: Node3D
 var _wheel_fr_spin: Node3D
 var _wheel_rl_spin: Node3D
 var _wheel_rr_spin: Node3D
+var _wheel_base_rotations: Dictionary = {}
 var _moto_steer: Node3D
 var _moto_wf: Node3D
 var _moto_wr: Node3D
@@ -46,9 +47,9 @@ var _gravity: float = 18.0
 
 func _ready() -> void:
 	_configure_stats()
+	_spawn_model()
 	_create_suspension_rays()
 	GameState.vehicles.append(self)
-	_spawn_model()
 	_setup_lights_and_audio()
 
 
@@ -98,8 +99,8 @@ func _configure_stats() -> void:
 			brake_force_max = 6200.0
 			max_steer_angle = 0.55
 			tire_radius = 0.31
-			spring_stiffness = 26000.0
-			spring_damping = 3200.0
+			spring_stiffness = 12000.0
+			spring_damping = 1800.0
 			box.size = Vector3(0.72, 1.05, 2.0)
 			col.position = Vector3(0, 0.60, 0)
 		"rickshaw":
@@ -111,8 +112,8 @@ func _configure_stats() -> void:
 			brake_force_max = 8500.0
 			max_steer_angle = 0.50
 			tire_radius = 0.24
-			spring_stiffness = 39000.0
-			spring_damping = 4800.0
+			spring_stiffness = 19000.0
+			spring_damping = 2700.0
 			box.size = Vector3(1.30, 1.45, 2.55)
 			col.position = Vector3(0, 0.73, 0)
 		_:
@@ -134,6 +135,15 @@ func _create_suspension_rays() -> void:
 				Vector3(-0.88, 0.33, -1.32), Vector3(0.88, 0.33, -1.32),
 				Vector3(-0.88, 0.33, 1.30), Vector3(0.88, 0.33, 1.30)
 			]
+	# When the imported model exposes wheel pivots, place the suspension rays at
+	# the actual visual wheel hubs instead of relying on generic sedan dimensions.
+	if vehicle_type == "motorcycle" and _moto_wf != null and _moto_wr != null:
+		points = [_wheel_hub_local(_moto_wf), _wheel_hub_local(_moto_wr)]
+	elif vehicle_type == "sedan" and _wheel_fl != null and _wheel_fr != null and _wheel_rl_spin != null and _wheel_rr_spin != null:
+		points = [
+			_wheel_hub_local(_wheel_fl), _wheel_hub_local(_wheel_fr),
+			_wheel_hub_local(_wheel_rl_spin), _wheel_hub_local(_wheel_rr_spin)
+		]
 	_wheel_local_points = points
 	_wheel_loads.resize(points.size())
 	for i in range(points.size()):
@@ -170,12 +180,12 @@ func _spawn_model() -> void:
 		else:
 			# GLB exporters often rename wheel nodes. Resolve common naming variants
 			# instead of silently leaving the Mercedes wheels visually frozen.
-			_wheel_fl = _find_model_node(_model_root, ["WheelFL", "Wheel_Front_Left", "FrontLeftWheel", "WheelFrontLeft", "Wheel_LF"])
-			_wheel_fr = _find_model_node(_model_root, ["WheelFR", "Wheel_Front_Right", "FrontRightWheel", "WheelFrontRight", "Wheel_RF"])
-			_wheel_fl_spin = _find_model_node(_model_root, ["WheelFL_Spin", "Wheel_Front_Left_Spin", "FrontLeftWheelSpin", "WheelFrontLeftSpin"])
-			_wheel_fr_spin = _find_model_node(_model_root, ["WheelFR_Spin", "Wheel_Front_Right_Spin", "FrontRightWheelSpin", "WheelFrontRightSpin"])
-			_wheel_rl_spin = _find_model_node(_model_root, ["WheelRL_Spin", "Wheel_Rear_Left_Spin", "RearLeftWheelSpin", "WheelRearLeftSpin"])
-			_wheel_rr_spin = _find_model_node(_model_root, ["WheelRR_Spin", "Wheel_Rear_Right_Spin", "RearRightWheelSpin", "WheelRearRightSpin"])
+			_wheel_fl = _find_model_node(_model_root, ["WheelFL", "Wheel_Front_Left", "FrontLeftWheel", "WheelFrontLeft", "Wheel_LF", "FrontLeftTire", "TireFrontLeft", "TyreFrontLeft", "Wheel_FL"])
+			_wheel_fr = _find_model_node(_model_root, ["WheelFR", "Wheel_Front_Right", "FrontRightWheel", "WheelFrontRight", "Wheel_RF", "FrontRightTire", "TireFrontRight", "TyreFrontRight", "Wheel_FR"])
+			_wheel_fl_spin = _find_model_node(_model_root, ["WheelFL_Spin", "Wheel_Front_Left_Spin", "FrontLeftWheelSpin", "WheelFrontLeftSpin", "Wheel_FL_Spin"])
+			_wheel_fr_spin = _find_model_node(_model_root, ["WheelFR_Spin", "Wheel_Front_Right_Spin", "FrontRightWheelSpin", "WheelFrontRightSpin", "Wheel_FR_Spin"])
+			_wheel_rl_spin = _find_model_node(_model_root, ["WheelRL_Spin", "Wheel_Rear_Left_Spin", "RearLeftWheelSpin", "WheelRearLeftSpin", "RearLeftTire", "TireRearLeft", "TyreRearLeft", "Wheel_RL"])
+			_wheel_rr_spin = _find_model_node(_model_root, ["WheelRR_Spin", "Wheel_Rear_Right_Spin", "RearRightWheelSpin", "WheelRearRightSpin", "RearRightTire", "TireRearRight", "TyreRearRight", "Wheel_RR"])
 			# If the asset has a single pivot per wheel, use it for both steering/spin.
 			if _wheel_fl_spin == null:
 				_wheel_fl_spin = _wheel_fl
@@ -189,7 +199,35 @@ func _spawn_model() -> void:
 				push_warning("Mercedes wheel-node mapping incomplete. Check imported GLB node names before visual acceptance.")
 			else:
 				print("Mercedes wheel nodes resolved: FL=", _wheel_fl.name, " FR=", _wheel_fr.name, " RL=", _wheel_rl_spin.name, " RR=", _wheel_rr_spin.name)
+		_capture_wheel_base_rotations()
 		_apply_tint_and_collect_taillights(_model_root)
+
+
+
+
+func _wheel_hub_local(wheel: Node3D) -> Vector3:
+	var point := to_local(wheel.global_position)
+	# Keep the suspension ray origin near the hub, even if a GLB pivot has
+	# a small vertical offset from the wheel centre.
+	point.y = clampf(point.y, 0.12, 0.85)
+	return point
+
+
+func _capture_wheel_base_rotations() -> void:
+	_wheel_base_rotations.clear()
+	for wheel in [_wheel_fl, _wheel_fr, _wheel_fl_spin, _wheel_fr_spin, _wheel_rl_spin, _wheel_rr_spin, _moto_steer, _moto_wf, _moto_wr]:
+		if wheel is Node3D:
+			_wheel_base_rotations[wheel.get_instance_id()] = wheel.rotation
+
+
+func _apply_wheel_rotation(wheel: Node3D, steer_angle: float, spin_angle: float) -> void:
+	if not is_instance_valid(wheel):
+		return
+	var base_euler: Vector3 = _wheel_base_rotations.get(wheel.get_instance_id(), wheel.rotation)
+	var base_rotation := Basis.from_euler(base_euler).get_rotation_quaternion()
+	var steer_rotation := Quaternion(Vector3.UP, steer_angle)
+	var spin_rotation := Quaternion(Vector3.RIGHT, spin_angle)
+	wheel.rotation = (base_rotation * steer_rotation * spin_rotation).get_euler()
 
 
 func _find_model_node(root: Node, aliases: Array) -> Node3D:
@@ -313,7 +351,12 @@ func _physics_process(delta: float) -> void:
 		var world_offset := global_transform.basis * local_point
 		var point_velocity := linear_velocity + angular_velocity.cross(world_offset)
 		var normal_speed := point_velocity.dot(normal)
-		var spring_load := maxf(0.0, spring_stiffness * compression - spring_damping * normal_speed)
+		var raw_spring_load := maxf(0.0, spring_stiffness * compression - spring_damping * normal_speed)
+		# Limit peak support force to three times static corner load. This prevents
+		# a deep compression or landing from launching the lightweight vehicles.
+		var gravity_value := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+		var static_corner_load := mass * gravity_value / float(maxi(_wheel_rays.size(), 1))
+		var spring_load := minf(raw_spring_load, static_corner_load * 3.0)
 		_wheel_loads[i] = spring_load
 		apply_force(normal * spring_load, world_offset)
 
@@ -349,19 +392,29 @@ func _physics_process(delta: float) -> void:
 	_wheel_spin -= (_speed * delta) / maxf(tire_radius, 0.1)
 	if vehicle_type == "motorcycle":
 		if _moto_steer:
-			_moto_steer.rotation.y = -_steer_angle
+			_apply_wheel_rotation(_moto_steer, -_steer_angle, 0.0)
 		if _moto_wf:
-			_moto_wf.rotation.x = _wheel_spin
+			_apply_wheel_rotation(_moto_wf, 0.0, _wheel_spin)
 		if _moto_wr:
-			_moto_wr.rotation.x = _wheel_spin
+			_apply_wheel_rotation(_moto_wr, 0.0, _wheel_spin)
 	else:
-		if _wheel_fl:
-			_wheel_fl.rotation.y = -_steer_angle
-		if _wheel_fr:
-			_wheel_fr.rotation.y = -_steer_angle
-		for sp in [_wheel_fl_spin, _wheel_fr_spin, _wheel_rl_spin, _wheel_rr_spin]:
+		if _wheel_fl and _wheel_fl == _wheel_fl_spin:
+			_apply_wheel_rotation(_wheel_fl, -_steer_angle, _wheel_spin)
+		else:
+			if _wheel_fl:
+				_apply_wheel_rotation(_wheel_fl, -_steer_angle, 0.0)
+			if _wheel_fl_spin:
+				_apply_wheel_rotation(_wheel_fl_spin, 0.0, _wheel_spin)
+		if _wheel_fr and _wheel_fr == _wheel_fr_spin:
+			_apply_wheel_rotation(_wheel_fr, -_steer_angle, _wheel_spin)
+		else:
+			if _wheel_fr:
+				_apply_wheel_rotation(_wheel_fr, -_steer_angle, 0.0)
+			if _wheel_fr_spin:
+				_apply_wheel_rotation(_wheel_fr_spin, 0.0, _wheel_spin)
+		for sp in [_wheel_rl_spin, _wheel_rr_spin]:
 			if sp:
-				sp.rotation.x = _wheel_spin
+				_apply_wheel_rotation(sp, 0.0, _wheel_spin)
 	var brake_glow := 2.4 if (braking or opposing_throttle) else (0.7 if _occupied else 0.2)
 	for bm in _brake_mats:
 		bm.emission_energy_multiplier = brake_glow
