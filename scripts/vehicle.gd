@@ -203,8 +203,26 @@ func _spawn_model() -> void:
 					print("Auto-resolved wheel pivots: ", _wheel_fl.name, ", ", _wheel_fr.name, ", ", _wheel_rl_spin.name, ", ", _wheel_rr_spin.name)
 			else:
 				print("Mercedes wheel nodes resolved: FL=", _wheel_fl.name, " FR=", _wheel_fr.name, " RL=", _wheel_rl_spin.name, " RR=", _wheel_rr_spin.name)
+		# Normalize imported GLB forward axis against explicit front/rear wheel labels.
+		# Exporters may deliver the AMG facing +Z while this controller drives -Z.
+		_normalize_model_forward_from_wheels()
 		_capture_wheel_base_rotations()
 		_apply_tint_and_collect_taillights(_model_root)
+
+
+func _normalize_model_forward_from_wheels() -> void:
+	if vehicle_type != "sedan" or _model_root == null:
+		return
+	if _wheel_fl == null or _wheel_fr == null or _wheel_rl_spin == null or _wheel_rr_spin == null:
+		return
+	var front_z := (to_local(_wheel_fl.global_position).z + to_local(_wheel_fr.global_position).z) * 0.5
+	var rear_z := (to_local(_wheel_rl_spin.global_position).z + to_local(_wheel_rr_spin.global_position).z) * 0.5
+	# Front axle is expected toward local -Z in the vehicle controller.
+	if front_z > rear_z:
+		_model_root.rotate_y(PI)
+		print("Mercedes GLB forward axis corrected (180-degree visual-root rotation).")
+	else:
+		print("Mercedes GLB forward axis verified: front toward -Z.")
 
 
 func _discover_wheels_by_geometry() -> void:
