@@ -1,7 +1,7 @@
 extends SceneTree
 
-const HERO_PATH := "res://assets/models/male_adult_04_player.tscn"
-const REQUIRED_CLIPS := ["male04/idle", "male04/walk", "male04/run"]
+const PLAYER_SCENE := "res://scenes/player.tscn"
+const REQUIRED_CLIPS := ["idle", "start_walk", "walk", "run", "jump"]
 
 func _initialize() -> void:
 	call_deferred("_verify")
@@ -16,59 +16,73 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 	return null
 
 func _verify() -> void:
-	var hero_scene := load(HERO_PATH) as PackedScene
-	if hero_scene == null:
-		push_error("MALE ADULT 04 VALIDATION FAIL: player scene did not load.")
-		quit(1)
-		return
-	var hero := hero_scene.instantiate()
-	var skeleton := _find_skeleton(hero)
-	var animation_player := hero.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if skeleton == null or animation_player == null:
-		push_error("MALE ADULT 04 VALIDATION FAIL: skeleton or embedded AnimationPlayer missing.")
-		hero.free()
-		quit(1)
-		return
-	if skeleton.get_bone_count() < 60:
-		push_error("MALE ADULT 04 VALIDATION FAIL: expected full humanoid skeleton, got %d bones." % skeleton.get_bone_count())
-		hero.free()
+	var packed := load(PLAYER_SCENE) as PackedScene
+	if packed == null:
+		push_error("MALE ADULT 04 VALIDATION FAIL: active player scene did not load.")
 		quit(1)
 		return
 
-	var animation_root := animation_player.get_node(animation_player.root_node)
-	var target_path := String(animation_root.get_path_to(skeleton))
+	var player := packed.instantiate()
+	root.add_child(player)
+	await process_frame
+
+	var skeleton := _find_skeleton(player)
+	var bridge := player.get_node_or_null("MixamoBridge")
+	var animation_player: AnimationPlayer = null
+	if bridge != null:
+		animation_player = bridge.get_node_or_null("StableAnimationPlayer") as AnimationPlayer
+
 	var failures := 0
-	for clip_name in REQUIRED_CLIPS:
-		if not animation_player.has_animation(clip_name):
-			push_error("Missing Male Adult 04 clip: " + clip_name)
-			failures += 1
-			continue
-		var animation := animation_player.get_animation(clip_name)
-		var bone_tracks := 0
-		for i in range(animation.get_track_count()):
-			if animation.track_get_type(i) not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
-				continue
-			var path := animation.track_get_path(i)
-			if path.get_subname_count() == 0:
-				continue
-			bone_tracks += 1
-			var bone_name := String(path.get_subname(0))
-			if skeleton.find_bone(bone_name) < 0:
-				push_error("%s targets missing bone '%s'." % [clip_name, bone_name])
-				failures += 1
-			if String(path.get_concatenated_names()) != target_path:
-				push_error("%s targets '%s'; expected '%s'." % [clip_name, String(path.get_concatenated_names()), target_path])
-				failures += 1
-		if bone_tracks < 12:
-			push_error("%s has only %d skeletal tracks." % [clip_name, bone_tracks])
-			failures += 1
-		else:
-			print("Validated Male Adult 04 clip ", clip_name, ": ", bone_tracks, " bone tracks.")
+	if skeleton == null:
+		push_error("FAIL: active Male Adult 04 scene has no Skeleton3D.")
+		failures += 1
+	elif skeleton.get_bone_count() < 60:
+		push_error("FAIL: expected the Male Adult 04 Biped skeleton; found %d bones." % skeleton.get_bone_count())
+		failures += 1
+	else:
+		print("PASS: active hero skeleton has ", skeleton.get_bone_count(), " bones.")
 
-	hero.free()
+	if bridge == null or animation_player == null:
+		push_error("FAIL: MixamoBridge or StableAnimationPlayer is missing.")
+		failures += 1
+	elif not bridge.is_ready():
+		push_error("FAIL: MixamoBridge did not load the generated humanoid animation library.")
+		failures += 1
+	else:
+		var animation_root := animation_player.get_node(animation_player.root_node)
+		var target_path := String(animation_root.get_path_to(skeleton))
+		for clip_name in REQUIRED_CLIPS:
+			var full_name := "humanoid/" + clip_name
+			if not animation_player.has_animation(full_name):
+				push_error("FAIL: missing retargeted clip " + full_name)
+				failures += 1
+				continue
+			var animation := animation_player.get_animation(full_name)
+			var bone_tracks := 0
+			for track_index in range(animation.get_track_count()):
+				if animation.track_get_type(track_index) not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+					continue
+				var path := animation.track_get_path(track_index)
+				if path.get_subname_count() == 0:
+					continue
+				var bone_name := String(path.get_subname(0))
+				if skeleton.find_bone(bone_name) < 0:
+					push_error("%s targets missing Male Adult 04 bone '%s'." % [full_name, bone_name])
+					failures += 1
+				if String(path.get_concatenated_names()) != target_path:
+					push_error("%s targets '%s'; expected '%s'." % [full_name, String(path.get_concatenated_names()), target_path])
+					failures += 1
+				bone_tracks += 1
+			if bone_tracks < 12:
+				push_error("%s has only %d valid skeletal tracks." % [full_name, bone_tracks])
+				failures += 1
+			else:
+				print("PASS: ", full_name, " -> ", bone_tracks, " skeletal tracks.")
+
+	player.queue_free()
 	if failures > 0:
 		push_error("MALE ADULT 04 VALIDATION FAIL: %d issue(s)." % failures)
 		quit(1)
 	else:
-		print("MALE ADULT 04 VALIDATION PASS: idle, walk and run target the 80-bone skeleton.")
+		print("MALE ADULT 04 VALIDATION PASS: all five clips target the active Biped skeleton.")
 		quit(0)
