@@ -108,7 +108,7 @@ func _play_skeletal_animation(horiz_speed: float, is_sprinting: bool) -> bool:
 	if is_instance_valid(_mixamo_bridge):
 		if _mixamo_bridge.is_ready():
 			return _mixamo_bridge.update_movement(horiz_speed, is_sprinting, not is_on_floor())
-		return true
+		return false
 	# Prefer the native-importer retargeted clips. Procedural animation remains the
 	# safe fallback until the editor setup script has generated the library.
 	if _skeletal_player == null or _skeletal_clips.is_empty():
