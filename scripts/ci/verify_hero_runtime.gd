@@ -10,6 +10,15 @@ func _fail(message: String) -> void:
 	push_error("HERO RUNTIME TEST FAIL: " + message)
 	quit(1)
 
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
+
 func _run() -> void:
 	var packed := load(PLAYER_SCENE) as PackedScene
 	if packed == null:
@@ -24,7 +33,7 @@ func _run() -> void:
 	if bridge == null or not bridge.is_ready():
 		_fail("Male Adult 04 MixamoBridge is missing or not ready.")
 		return
-	var skeleton := player.find_child("Skeleton3D", true, false) as Skeleton3D
+	var skeleton := _find_skeleton(player)
 	if skeleton == null or skeleton.get_bone_count() < 60:
 		_fail("Male Adult 04 skin skeleton is missing or incomplete.")
 		return
