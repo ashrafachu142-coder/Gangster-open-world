@@ -169,6 +169,8 @@ func _spawn_model() -> void:
 		_model_root = scene.instantiate()
 		_model_root.name = "VehicleVisual"
 		add_child(_model_root)
+		if path.ends_with("car_sedan.glb"):
+			_model_root.rotation.y = PI / 2.0
 		## Imported vehicle GLBs are authored with their front toward -Z, matching this controller.
 		_body_node = _model_root.find_child("Body", true, false)
 		if _body_node == null:
