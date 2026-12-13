@@ -4,7 +4,7 @@ extends EditorScript
 ## Uses separate BoneMaps for the existing custom hero rig and Mixamo FBX source rigs.
 ## Run from the Script editor: File > Run.
 
-const HERO_SOURCE := "res://assets/models/candidates/realistic-man-test.glb"
+const HERO_SOURCE := "res://assets/models/candidates/male-adult-04-godot.glb"
 const CLIPS := {
 	"idle": "res://assets/animations/mixamo/Idle.fbx",
 	"start_walk": "res://assets/animations/mixamo/Start Walking.fbx",
@@ -22,28 +22,28 @@ var _hero_actual_bones: Dictionary = {}
 
 # Existing hero rig names from the project's previous bridge, matched case-insensitively.
 const HERO_BONE_ALIASES := {
-	"Hips": ["root.x", "hips", "pelvis"],
-	"Spine": ["spine_01.x", "spine"],
-	"Chest": ["spine_02.x", "spine1", "chest"],
-	"UpperChest": ["spine_03.x", "spine2", "upperchest"],
-	"Neck": ["neck.x", "neck"],
-	"Head": ["head.x", "head"],
-	"LeftShoulder": ["shoulder.l", "leftshoulder"],
-	"LeftUpperArm": ["arm_stretch.l", "leftupperarm", "leftarm"],
-	"LeftLowerArm": ["forearm_stretch.l", "leftlowerarm", "leftforearm"],
-	"LeftHand": ["hand.l", "lefthand"],
-	"RightShoulder": ["shoulder.r", "rightshoulder"],
-	"RightUpperArm": ["arm_stretch.r", "rightupperarm", "rightarm"],
-	"RightLowerArm": ["forearm_stretch.r", "rightlowerarm", "rightforearm"],
-	"RightHand": ["hand.r", "righthand"],
-	"LeftUpperLeg": ["thigh_stretch.l", "leftupperleg", "leftthigh"],
-	"LeftLowerLeg": ["leg_stretch.l", "leftlowerleg", "leftcalf"],
-	"LeftFoot": ["foot.l", "leftfoot"],
-	"LeftToes": ["toes_01.l", "lefttoes", "lefttoebase"],
-	"RightUpperLeg": ["thigh_stretch.r", "rightupperleg", "rightthigh"],
-	"RightLowerLeg": ["leg_stretch.r", "rightlowerleg", "rightcalf"],
-	"RightFoot": ["foot.r", "rightfoot"],
-	"RightToes": ["toes_01.r", "righttoes", "righttoebase"]
+	"Hips": ["bip01 pelvis", "bip01 hips", "pelvis", "hips"],
+	"Spine": ["bip01 spine", "spine"],
+	"Chest": ["bip01 spine1", "spine1", "chest"],
+	"UpperChest": ["bip01 spine2", "spine2", "upperchest"],
+	"Neck": ["bip01 neck", "neck"],
+	"Head": ["bip01 head", "head"],
+	"LeftShoulder": ["bip01 l clavicle", "bip01 l shoulder", "leftshoulder"],
+	"LeftUpperArm": ["bip01 l upperarm", "bip01 l arm", "leftupperarm", "leftarm"],
+	"LeftLowerArm": ["bip01 l forearm", "bip01 l lowerarm", "leftforearm", "leftlowerarm"],
+	"LeftHand": ["bip01 l hand", "lefthand"],
+	"RightShoulder": ["bip01 r clavicle", "bip01 r shoulder", "rightshoulder"],
+	"RightUpperArm": ["bip01 r upperarm", "bip01 r arm", "rightupperarm", "rightarm"],
+	"RightLowerArm": ["bip01 r forearm", "bip01 r lowerarm", "rightforearm", "rightlowerarm"],
+	"RightHand": ["bip01 r hand", "righthand"],
+	"LeftUpperLeg": ["bip01 l thigh", "leftupperleg", "leftthigh"],
+	"LeftLowerLeg": ["bip01 l calf", "bip01 l shin", "leftlowerleg", "leftcalf"],
+	"LeftFoot": ["bip01 l foot", "leftfoot"],
+	"LeftToes": ["bip01 l toe0", "bip01 l toe", "lefttoes", "lefttoebase"],
+	"RightUpperLeg": ["bip01 r thigh", "rightupperleg", "rightthigh"],
+	"RightLowerLeg": ["bip01 r calf", "bip01 r shin", "rightlowerleg", "rightcalf"],
+	"RightFoot": ["bip01 r foot", "rightfoot"],
+	"RightToes": ["bip01 r toe0", "bip01 r toe", "righttoes", "righttoebase"]
 }
 const MIXAMO_TO_PROFILE := {
 	"Hips": "Hips", "Spine": "Spine", "Spine1": "Chest", "Spine2": "UpperChest",
@@ -97,7 +97,7 @@ func _run() -> void:
 	# The imported hero scene may retain its original Skeleton3D node name even
 	# when FBX source skeletons are renamed by the retarget importer. Resolve the
 	# target path again from the freshly reimported hero instead of guessing it.
-	if hero_skeleton.get_bone_count() < 100:
+	if hero_skeleton.get_bone_count() < 60:
 		hero.free()
 		push_error("Retarget setup stopped: expected the full hero skeleton, found only %d bones." % hero_skeleton.get_bone_count())
 		return
@@ -444,7 +444,7 @@ func _strip_horizontal_root_motion(animation: Animation) -> void:
 		if path.get_subname_count() == 0:
 			continue
 		var bone_name := String(path.get_subname(0)).to_lower()
-		if bone_name not in ["hips", "root", "root.x", "mixamorig_hips"]:
+		if bone_name not in ["hips", "root", "root.x", "bip01 pelvis", "mixamorig_hips"] and not bone_name.ends_with(":bip01 pelvis"):
 			continue
 		var key_count := animation.track_get_key_count(track_index)
 		if key_count == 0:
