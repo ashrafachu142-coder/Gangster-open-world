@@ -40,6 +40,8 @@ func _spawn_traffic() -> void:
 		vehicle.name = "AmbientTraffic_%02d" % i
 		var model := packed.instantiate() as Node3D
 		vehicle.add_child(model)
+		if model_path.ends_with("car_sedan.glb"):
+			model.rotation.y = PI / 2.0
 		add_child(vehicle)
 
 		var route_index := i % route.size()
