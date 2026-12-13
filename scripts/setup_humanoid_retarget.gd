@@ -437,6 +437,11 @@ func _rewrite_bone_track_paths(animation: Animation, target_skeleton_path: Strin
 		animation.track_set_path(track_index, NodePath(target_skeleton_path + ":" + hero_bone))
 
 func _strip_horizontal_root_motion(animation: Animation) -> void:
+	# Mixamo Hips is renamed to the actual Male Adult 04 pelvis bone during
+	# retargeting. CharacterBody3D owns world movement, so preserve the first
+	# imported pelvis offset and lock X, Y and Z. Leaving Y animated can lift
+	# the skinned mesh away from its collision capsule (the reported flying bug).
+	var hero_hips_name := String(_hero_actual_bones.get("Hips", "")).to_lower()
 	for track_index in range(animation.get_track_count()):
 		if animation.track_get_type(track_index) != Animation.TYPE_POSITION_3D:
 			continue
@@ -444,17 +449,14 @@ func _strip_horizontal_root_motion(animation: Animation) -> void:
 		if path.get_subname_count() == 0:
 			continue
 		var bone_name := String(path.get_subname(0)).to_lower()
-		if bone_name not in ["hips", "root", "root.x", "bip01 pelvis", "mixamorig_hips"] and not bone_name.ends_with(":bip01 pelvis"):
+		if bone_name not in ["hips", "root", "root.x", "bip01 pelvis", "bip01 hips", "mixamorig_hips"] and bone_name != hero_hips_name:
 			continue
 		var key_count := animation.track_get_key_count(track_index)
 		if key_count == 0:
 			continue
 		var first: Vector3 = animation.track_get_key_value(track_index, 0)
 		for key_index in range(key_count):
-			var value: Vector3 = animation.track_get_key_value(track_index, key_index)
-			value.x = first.x
-			value.z = first.z
-			animation.track_set_key_value(track_index, key_index, value)
+			animation.track_set_key_value(track_index, key_index, first)
 
 func _save_resource(resource: Resource, path: String) -> Error:
 	var absolute_dir := ProjectSettings.globalize_path(path.get_base_dir())

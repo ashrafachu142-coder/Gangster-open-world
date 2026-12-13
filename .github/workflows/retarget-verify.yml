@@ -2,7 +2,7 @@ name: Godot humanoid retarget verification
 
 on:
   push:
-    branches: [main]
+    branches: [main, "fix/male04-grounded-retarget-v2"]
     paths:
       - "scripts/setup_humanoid_retarget.gd"
       - "scripts/verify_humanoid_retarget.gd"
@@ -90,7 +90,7 @@ jobs:
             echo "Generated retarget assets already match the committed state."
           else
             git commit -m "Generate and validate retargeted hero animation library"
-            git push origin HEAD:main
+            git push origin HEAD:${GITHUB_REF_NAME}
           fi
 
       - name: Preserve retarget logs
