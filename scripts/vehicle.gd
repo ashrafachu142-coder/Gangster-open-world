@@ -437,9 +437,16 @@ func _physics_process(delta: float) -> void:
 			var rolling_speed := point_velocity.dot(forward_dir)
 			apply_force(-forward_dir * rolling_speed * 34.0, world_offset)
 
-	# Prevent runaway chassis roll/pitch while retaining real collision response.
-	apply_torque(Vector3(-angular_velocity.x * mass * 2.2, 0.0, -angular_velocity.z * mass * 2.2)
-	)
+	# Stabilize roll/pitch while retaining collision response. Add a modest,
+	# speed-scaled steering yaw moment so front-axle steering remains perceptible
+	# when the imported wheel pivots or tire contact points are imperfect.
+	var steering_speed_factor := clampf(absf(signed_speed) / 4.0, 0.0, 1.0)
+	var steering_yaw_torque := -steer_in * mass * 3.2 * steering_speed_factor
+	apply_torque(Vector3(
+		-angular_velocity.x * mass * 2.2,
+		steering_yaw_torque,
+		-angular_velocity.z * mass * 2.2
+	))
 	_speed = linear_velocity.dot(forward_dir)
 	_wheel_spin -= (_speed * delta) / maxf(tire_radius, 0.1)
 	if vehicle_type == "motorcycle":
