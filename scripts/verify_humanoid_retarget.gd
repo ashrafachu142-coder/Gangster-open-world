@@ -72,6 +72,16 @@ func _verify() -> void:
 				if String(path.get_concatenated_names()) != target_path:
 					push_error("%s targets '%s'; expected '%s'." % [full_name, String(path.get_concatenated_names()), target_path])
 					failures += 1
+				if track_type == Animation.TYPE_POSITION_3D and bone_name.to_lower() in ["bip01 pelvis", "bip01 hips"]:
+					var key_count := animation.track_get_key_count(track_index)
+					if key_count > 1:
+						var first: Vector3 = animation.track_get_key_value(track_index, 0)
+						for key_index in range(1, key_count):
+							var value: Vector3 = animation.track_get_key_value(track_index, key_index)
+							if value.distance_to(first) > 0.0001:
+								push_error("%s contains pelvis translation/root motion." % full_name)
+								failures += 1
+								break
 				bone_tracks += 1
 			if bone_tracks < 12:
 				push_error("%s has only %d valid skeletal tracks." % [full_name, bone_tracks])
